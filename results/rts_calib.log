@@ -1,0 +1,189 @@
+этап ladder: 73 с на 6 процессах
+Vmax,c,delay,k,off,smax,persist,dt,calib_mean,calib_se,calib_vol
+1.0,0.0,0,3,2,1.0,true,1.0,32.449,35.57,12.452
+1.0,0.0,1,3,2,1.0,true,1.0,34.081,30.876,17.231
+1.0,3.0,0,3,3,1.0,true,1.0,11.982,23.764,5.934
+1.0,3.0,1,3,3,1.0,true,1.0,-7.321,24.199,8.616
+5.0,0.0,0,3,2,5.0,true,1.0,179.381,275.709,86.969
+5.0,0.0,1,3,3,5.0,true,1.0,107.896,223.366,60.579
+5.0,3.0,0,3,3,1.0,true,1.0,56.099,118.166,28.648
+5.0,3.0,1,3,3,1.0,true,1.0,-52.994,135.424,44.404
+10.0,0.0,0,3,3,2.0,true,1.0,196.351,348.807,62.215
+10.0,0.0,1,3,3,1.0,true,1.0,173.683,244.034,86.01
+10.0,3.0,0,3,3,1.0,true,1.0,14.732,267.282,53.998
+10.0,3.0,1,3,3,1.0,true,1.0,-84.347,233.715,86.01
+этап val: 401 с на 6 процессах
+final_part = "ПРОВЕРОЧНАЯ ЧАСТЬ 14:03–18:43"
+final_seeds = 20
+final_windows = 56
+frozen_at = "2026-12-25T00:57:08.185"
+rule = "наибольшая средняя прибыль при доле опоздавших решений не больше 0,01"
+
+[[ladder]]
+Vmax = 1.0
+c = 0.0
+calib_mean = 32.449
+calib_se = 35.57
+calib_vol = 12.452
+delay = 0
+dt = 1.0
+k = 3
+off = 2
+persist = true
+smax = 1.0
+[[ladder]]
+Vmax = 1.0
+c = 0.0
+calib_mean = 34.081
+calib_se = 30.876
+calib_vol = 17.231
+delay = 1
+dt = 1.0
+k = 3
+off = 2
+persist = true
+smax = 1.0
+[[ladder]]
+Vmax = 1.0
+c = 3.0
+calib_mean = 11.982
+calib_se = 23.764
+calib_vol = 5.934
+delay = 0
+dt = 1.0
+k = 3
+off = 3
+persist = true
+smax = 1.0
+[[ladder]]
+Vmax = 1.0
+c = 3.0
+calib_mean = -7.321
+calib_se = 24.199
+calib_vol = 8.616
+delay = 1
+dt = 1.0
+k = 3
+off = 3
+persist = true
+smax = 1.0
+[[ladder]]
+Vmax = 5.0
+c = 0.0
+calib_mean = 179.381
+calib_se = 275.709
+calib_vol = 86.969
+delay = 0
+dt = 1.0
+k = 3
+off = 2
+persist = true
+smax = 5.0
+[[ladder]]
+Vmax = 5.0
+c = 0.0
+calib_mean = 107.896
+calib_se = 223.366
+calib_vol = 60.579
+delay = 1
+dt = 1.0
+k = 3
+off = 3
+persist = true
+smax = 5.0
+[[ladder]]
+Vmax = 5.0
+c = 3.0
+calib_mean = 56.099
+calib_se = 118.166
+calib_vol = 28.648
+delay = 0
+dt = 1.0
+k = 3
+off = 3
+persist = true
+smax = 1.0
+[[ladder]]
+Vmax = 5.0
+c = 3.0
+calib_mean = -52.994
+calib_se = 135.424
+calib_vol = 44.404
+delay = 1
+dt = 1.0
+k = 3
+off = 3
+persist = true
+smax = 1.0
+[[ladder]]
+Vmax = 10.0
+c = 0.0
+calib_mean = 196.351
+calib_se = 348.807
+calib_vol = 62.215
+delay = 0
+dt = 1.0
+k = 3
+off = 3
+persist = true
+smax = 2.0
+[[ladder]]
+Vmax = 10.0
+c = 0.0
+calib_mean = 173.683
+calib_se = 244.034
+calib_vol = 86.01
+delay = 1
+dt = 1.0
+k = 3
+off = 3
+persist = true
+smax = 1.0
+[[ladder]]
+Vmax = 10.0
+c = 3.0
+calib_mean = 14.732
+calib_se = 267.282
+calib_vol = 53.998
+delay = 0
+dt = 1.0
+k = 3
+off = 3
+persist = true
+smax = 1.0
+[[ladder]]
+Vmax = 10.0
+c = 3.0
+calib_mean = -84.347
+calib_se = 233.715
+calib_vol = 86.01
+delay = 1
+dt = 1.0
+k = 3
+off = 3
+persist = true
+smax = 1.0
+
+[main]
+B = 20
+H = 2
+allow_mo = false
+conditional = true
+dt = 10.0
+id = 21
+persist = true
+val_late = 0.0
+val_mean = -3.6466311480461306
+val_se = 3.103942441526835
+
+[old]
+B = 12
+H = 2
+allow_mo = false
+conditional = true
+dt = 5.0
+id = 24
+persist = false
+val_late = 0.0
+val_mean = -34.57398447162633
+val_se = 15.653299921995922

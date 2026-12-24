@@ -1,0 +1,14 @@
+пройдена  fast_lp_unit      67 с   ../results/tests/fast_lp_unit.log
+пройдена  theory            85 с   ../results/tests/theory.log
+пройдена  fast_lp_equiv     90 с   ../results/tests/fast_lp_equiv.log
+пройдена  real              55 с   ../results/tests/real.log
+пройдена  btc               55 с   ../results/tests/btc.log
+пройдена  fast_lp_action    65 с   ../results/tests/fast_lp_action.log
+пройдена  pools              9 с   ../results/tests/pools.log
+пройдена  engine             6 с   ../results/tests/engine.log
+пройдена  btc26             48 с   ../results/tests/btc26.log
+пройдена  lean               9 с   ../results/tests/lean.log
+пройдена  curse             46 с   ../results/tests/curse.log
+пройдена  replay           241 с   ../results/tests/replay.log
+пройдена  replay_10h       260 с   ../results/tests/replay_10h.log
+ИТОГ: пройдены все проверки, 13

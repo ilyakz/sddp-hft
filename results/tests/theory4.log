@@ -1,0 +1,7 @@
+== real: LP текста и model_real.jl
+  [верно]   дерево 2 уровня по 4, Δ=30.0, persist=false, РО=false: LP текста = LP model_real.jl  — -727.3717 и -727.3717
+  [верно]   дерево 2 уровня по 4, Δ=30.0, persist=true, РО=false: LP текста = LP model_real.jl  — -720.5250 и -720.5250
+  [верно]   дерево 3 уровня по 2, Δ=30.0, persist=true, РО=true: LP текста = LP model_real.jl  — -784.9242 и -784.9242
+  [верно]   дерево 3 уровня по 2, Δ=15.0, persist=true, РО=true: LP текста = LP model_real.jl  — -793.9750 и -793.9750
+  [верно]   дерево 3 уровня по 2, Δ=30.0, persist=false, РО=true: LP текста = LP model_real.jl  — -836.4908 и -836.4908
+Проверок 5, ошибок 0

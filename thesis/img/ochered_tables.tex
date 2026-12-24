@@ -1,0 +1,118 @@
+% Рисунки-таблицы раздела 4 (очереди, стакан, исполнение ордеров). Каждая страница --- отдельный рисунок.
+% Сборка: pdflatex ochered_tables.tex в этой папке. В diplom.tex: \includegraphics[page=N]{ochered_tables.pdf}.
+% Числа условные, они поясняют формулы раздела 4.3.1; каждый следующий остаток РО равен предыдущему минус сделка.
+\documentclass[12pt,multi=ris,border=1pt]{standalone}
+\usepackage[utf8]{inputenc}
+\usepackage[T2A]{fontenc}
+\usepackage[russian]{babel}
+\usepackage{amsmath}
+\usepackage[table]{xcolor}
+\definecolor{sin}{RGB}{201,214,247}
+\definecolor{zel}{RGB}{212,238,213}
+\newcommand{\s}{\cellcolor{sin}}
+\newcommand{\g}{\cellcolor{zel}}
+\newcommand{\n}[1]{\textbf{#1}}
+\newenvironment{ris}{\small\renewcommand{\arraystretch}{1.15}}{}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\begin{document}
+
+% 1. Агрегация заявок
+\begin{ris}\begin{tabular}{|c|c|c|c|c|c|c|}\hline
+внеш. ЛО & внеш. ЛО & внеш. ЛО & собств. ЛО & внеш. ЛО & внеш. ЛО & собств. ЛО\\ \hline
+\multicolumn{3}{|c|}{ВАЗ} & СЗ & \multicolumn{2}{c|}{ВАЗ} & СЗ\\ \hline
+\end{tabular}\end{ris}
+
+% 2. Очерёдность заявок
+\begin{ris}\begin{tabular}{|c|*{6}{C{1.4cm}|}}\hline
+$k$ & 1 & 2 & 3 & 4 & 5 & 6\\ \hline
+заявка & ВАЗ & СЗ & ВАЗ & СЗ & ВАЗ & СЗ\\ \hline
+\end{tabular}\end{ris}
+
+% 3. Стакан с номерами цен
+\begin{ris}\begin{tabular}{|C{2.6cm}|C{2.6cm}|C{2.6cm}|C{2.6cm}|}\hline
+Бид (покупка) & Цена $C^l$ & Аск (продажа) & Номер $l$\\ \hline
+    & 104,00 & 500 & $L=9$\\ \hline
+    & 103,00 & 60  & 8\\ \hline
+    & 102,00 & 400 & 7\\ \hline
+    & 101,00 & 100 & 6\\ \hline
+    & 100,00 &     & 5\\ \hline
+170 & 99,00  &     & 4\\ \hline
+50  & 98,00  &     & 3\\ \hline
+340 & 97,00  &     & 2\\ \hline
+280 & 96,00  &     & 1\\ \hline
+\end{tabular}\end{ris}
+
+% 4. Добавление ВАЗ и СЗ
+\begin{ris}\begin{tabular}{|l|*{6}{C{1.2cm}|}}\hline
+$k$ & 1 & 2 & 3 & 4 & 5 & 6\\ \hline
+Период $t-1$, $K_{t-1}=4$ & ВАЗ & СЗ & ВАЗ & СЗ & & \\ \hline
+Период $t$, $K_t=K_{t-1}+2=6$ & ВАЗ & СЗ & ВАЗ & СЗ & \s ВАЗ & \s СЗ\\ \hline
+\end{tabular}\end{ris}
+
+% 5. Отмена собственных заявок
+\begin{ris}\begin{tabular}{|l|*{6}{C{1.4cm}|}}\hline
+$k$ & 1 & 2 & 3 & 4 & 5 & 6\\ \hline
+Заявка & ВАЗ & СЗ & ВАЗ & СЗ & ВАЗ & СЗ\\ \hline
+Было & 5 & \s 7 & 9 & \s 4 & 2 & \s 4\\ \hline
+Стало & 5 & \s\n{0} & 9 & \s\n{0} & 2 & \s\n{0}\\ \hline
+\end{tabular}\end{ris}
+
+% 6. Собственный РО на покупку
+\begin{ris}\begin{tabular}{|c|*{4}{C{2.0cm}|}}\hline
+Цена & $k=1$ & $k=3$ & $k=5$ & $k=7$\\ \hline
+$l-1$ & 100 / 10 & 90 / 5 & 85 / 10 & \s 75 / 5\\ \hline
+$l$   & \s 70 / 20 & \g 50 / 15 & \g 35 / 5 & 30 / 2\\ \hline
+$l+1$ & 28 / 28 & 0 / 0 & 0 / 0 & 0 / 0\\ \hline
+\end{tabular}\end{ris}
+
+% 7. Собственный РО на продажу
+\begin{ris}\begin{tabular}{|c|*{4}{C{2.0cm}|}}\hline
+Цена & $k=1$ & $k=3$ & $k=5$ & $k=7$\\ \hline
+$l+1$ & 100 / 10 & 90 / 5 & 85 / 10 & \s 75 / 5\\ \hline
+$l$   & \s 70 / 20 & \g 50 / 15 & \g 35 / 5 & 30 / 2\\ \hline
+$l-1$ & 28 / 28 & 0 / 0 & 0 / 0 & 0 / 0\\ \hline
+\end{tabular}\end{ris}
+
+% 8. Внешний ЛО
+\begin{ris}\begin{tabular}{|c|l|*{6}{C{1.3cm}|}}\hline
+Цена & $k$ & 1 & 2 & 3 & 4 & 5 & 6\\ \hline
+$l=l^*$     & было  & 70 & 25 & 30 & 90 & \s 50 & 0\\ \cline{2-8}
+            & стало & 70 & 25 & 30 & 90 & \s\n{150} & 0\\ \hline
+$l\neq l^*$ & было  & 70 & 25 & 30 & 90 & 50 & 0\\ \cline{2-8}
+            & стало & 70 & 25 & 30 & 90 & 50 & 0\\ \hline
+\end{tabular}\end{ris}
+
+% 9. Внешний ОМ
+\begin{ris}\begin{tabular}{|c|l|*{6}{C{1.3cm}|}}\hline
+Цена & $k$ & 1 & 2 & 3 & 4 & 5 & 6\\ \hline
+$l=l^*$     & было  & \s 70 & 25 & \s 30 & 90 & \s 50 & 0\\ \cline{2-8}
+            & стало & \s\n{35} & 25 & \s\n{15} & 90 & \s\n{25} & 0\\ \hline
+$l\neq l^*$ & было  & 70 & 25 & 30 & 90 & 50 & 0\\ \cline{2-8}
+            & стало & 70 & 25 & 30 & 90 & 50 & 0\\ \hline
+\end{tabular}\end{ris}
+
+% 10. Внешний РО на покупку
+\begin{ris}\begin{tabular}{|c|*{5}{C{2.0cm}|}}\hline
+Цена & $k=1$ & $k=2$ & $k=3$ & $k=4$ & $k=5$\\ \hline
+$l-1$ & 100 / 10 & 90 / 5 & 85 / 10 & 75 / 5 & \s 70 / 0\\ \hline
+$l$   & \s 70 / 20 & \g 50 / 5 & \g 45 / 10 & 35 / 5 & 30 / 2\\ \hline
+$l+1$ & 28 / 28 & 0 / 0 & 0 / 0 & 0 / 0 & 0 / 0\\ \hline
+\end{tabular}\end{ris}
+
+% 11. Внешний РО на продажу
+\begin{ris}\begin{tabular}{|c|*{5}{C{2.0cm}|}}\hline
+Цена & $k=1$ & $k=2$ & $k=3$ & $k=4$ & $k=5$\\ \hline
+$l+1$ & 100 / 10 & 90 / 5 & 85 / 10 & 75 / 5 & \s 70 / 0\\ \hline
+$l$   & \s 70 / 20 & \g 50 / 5 & \g 45 / 10 & 35 / 5 & 30 / 2\\ \hline
+$l-1$ & 28 / 28 & 0 / 0 & 0 / 0 & 0 / 0 & 0 / 0\\ \hline
+\end{tabular}\end{ris}
+
+% 12. Собственные ЛО и ОМ
+\begin{ris}\begin{tabular}{|l|*{3}{C{2.4cm}|}}\hline
+$k$ & 2 & 4 & 6\\ \hline
+Ордер & ОМ, $M=20$ & ОМ, $M=20$ & ЛО, $L=10$\\ \hline
+Было & \s 70 & \s 30 & \g 0\\ \hline
+Стало & \s\n{50} & \s\n{10} & \g\n{10}\\ \hline
+\end{tabular}\end{ris}
+
+\end{document}

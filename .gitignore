@@ -1,0 +1,21 @@
+# Биржевые записи и цены не распространяются, см. data/README.md
+# Market data are not redistributed, see data/README.md
+/data/*
+!/data/README.md
+/code/btc/*.bin.gz
+/code/btc26/*.bin.gz
+/results/**/*_w[0-9]*.csv
+/lowfreq/results/paths/
+/lowfreq2026/results/paths/
+/trend2026/results/paths/
+/trend2026/results/signal.csv
+/portfolio/results/*.npz
+__pycache__/
+*.aux
+*.log
+!/results/**/*.log
+*.out
+!/lowfreq/results/*.out
+!/lowfreq2026/results/*.out
+!/trend2026/results/*.out
+*.toc

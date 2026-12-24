@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Linearizing limit order execution in SDDP: an error and its correction"
+type: software
+authors:
+  - family-names: Kisselyov
+    given-names: Ilya
+    alias: ilyakz
+date-released: 2026-12-25
+version: 1.0.0
+license: MIT
+repository-code: "https://github.com/ilyakz/sddp-hft"
+url: "https://ilyakz.github.io/sddp-hft/"
+abstract: "Execution of limit orders cannot be linearized by inequalities in stochastic dual dynamic programming. The repository contains the counterexample, a corrected formulation, formal proofs in Lean 4, a program and tests on order book records. The corrected model made no profit."
+keywords:
+  - stochastic dual dynamic programming
+  - high-frequency trading
+  - limit order book
+  - market making
+  - negative result

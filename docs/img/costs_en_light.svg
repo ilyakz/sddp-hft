@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 370" width="860" height="370" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" role="img" aria-label="Cost of one resting buy order (lower is better)">
+<rect width="860" height="370" rx="8" fill="#ffffff"/>
+<text x="24.0" y="32.0" font-size="17" fill="#191919" text-anchor="start" font-weight="600">Cost of one resting buy order (lower is better)</text>
+<path d="M24.0 56.0L46.0 56.0" fill="none" stroke="#257de0" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="53.0" y="60.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">exact cost</text>
+<path d="M153.0 56.0L175.0 56.0" fill="none" stroke="#f47230" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 5"/>
+<text x="182.0" y="60.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">2021 model</text>
+<path d="M282.0 56.0L304.0 56.0" fill="none" stroke="#00b894" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="2 5"/>
+<text x="311.0" y="60.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">“corrected” cut</text>
+<text x="60.0" y="94.0" font-size="14" fill="#191919" text-anchor="start" font-weight="600">Good and bad outcome equally likely</text>
+<path d="M60.0 301.1L410.0 301.1" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="52.0" y="305.1" font-size="12" fill="#666666" text-anchor="end" font-weight="400">−20</text>
+<path d="M60.0 256.7L410.0 256.7" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="52.0" y="260.7" font-size="12" fill="#666666" text-anchor="end" font-weight="400">−10</text>
+<path d="M60.0 212.2L410.0 212.2" fill="none" stroke="#9a9a9a" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="52.0" y="216.2" font-size="12" fill="#666666" text-anchor="end" font-weight="400">0</text>
+<path d="M60.0 167.8L410.0 167.8" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="52.0" y="171.8" font-size="12" fill="#666666" text-anchor="end" font-weight="400">10</text>
+<path d="M60.0 123.3L410.0 123.3" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="52.0" y="127.3" font-size="12" fill="#666666" text-anchor="end" font-weight="400">20</text>
+<text x="60.0" y="328.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0</text>
+<text x="130.0" y="328.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">10</text>
+<text x="200.0" y="328.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">20</text>
+<text x="270.0" y="328.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">30</text>
+<text x="340.0" y="328.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">40</text>
+<text x="410.0" y="328.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">50</text>
+<text x="235.0" y="348.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">order size</text>
+<path d="M60.0 212.2L340.0 301.1L410.0 301.1" fill="none" stroke="#f47230" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 5"/>
+<path d="M60.0 212.2L130.0 167.8L340.0 234.4L410.0 234.4" fill="none" stroke="#257de0" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="470.0" y="94.0" font-size="14" fill="#191919" text-anchor="start" font-weight="600">Bad outcome more likely</text>
+<path d="M470.0 301.1L820.0 301.1" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="462.0" y="305.1" font-size="12" fill="#666666" text-anchor="end" font-weight="400">−20</text>
+<path d="M470.0 256.7L820.0 256.7" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="462.0" y="260.7" font-size="12" fill="#666666" text-anchor="end" font-weight="400">−10</text>
+<path d="M470.0 212.2L820.0 212.2" fill="none" stroke="#9a9a9a" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="462.0" y="216.2" font-size="12" fill="#666666" text-anchor="end" font-weight="400">0</text>
+<path d="M470.0 167.8L820.0 167.8" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="462.0" y="171.8" font-size="12" fill="#666666" text-anchor="end" font-weight="400">10</text>
+<path d="M470.0 123.3L820.0 123.3" fill="none" stroke="#e6e6e6" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="462.0" y="127.3" font-size="12" fill="#666666" text-anchor="end" font-weight="400">20</text>
+<text x="470.0" y="328.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">0</text>
+<text x="540.0" y="328.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">10</text>
+<text x="610.0" y="328.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">20</text>
+<text x="680.0" y="328.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">30</text>
+<text x="750.0" y="328.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">40</text>
+<text x="820.0" y="328.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">50</text>
+<text x="645.0" y="348.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">order size</text>
+<path d="M470.0 212.2L750.0 256.7L820.0 256.7" fill="none" stroke="#f47230" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 5"/>
+<path d="M470.0 212.2L540.0 123.3L750.0 156.7L820.0 156.7" fill="none" stroke="#257de0" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M470.0 123.3L582.0 265.6" fill="none" stroke="#00b894" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="2 5"/>
+<circle cx="505.0" cy="167.8" r="4.5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+</svg>

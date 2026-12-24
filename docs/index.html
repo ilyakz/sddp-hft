@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watch the model trade the order book</title>
+<style>
+.links a { color: inherit; } .links { margin: 4px 0 0; }
+
+:root {
+  color-scheme: light;
+  --plane: #f6f6f6; --surface: #ffffff; --ink: #191919; --ink-2: #5f5f5f; --grid: #e7e7e7; --axis: #c2c2c2;
+  --buy: #257de0; --buy-soft: #bcd7f6; --sell: #f47230; --sell-soft: #fbd0b9; --wash: rgba(25, 25, 25, .08); --context: #b9b9b9;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --plane: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #a3a3a3; --grid: #303030; --axis: #474747;
+    --buy: #338ced; --buy-soft: #1f3d5e; --sell: #e76624; --sell-soft: #5c3019; --wash: rgba(239, 239, 239, .10); --context: #5a5a5a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --plane: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #a3a3a3; --grid: #303030; --axis: #474747;
+  --buy: #338ced; --buy-soft: #1f3d5e; --sell: #e76624; --sell-soft: #5c3019; --wash: rgba(239, 239, 239, .10); --context: #5a5a5a;
+}
+* { box-sizing: border-box; }
+html { scroll-padding: 64px 0; }
+body { margin: 0; background: var(--plane); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.app { max-width: 1240px; margin: 0 auto; padding: 16px 20px 40px; }
+h1 { font-size: 22px; line-height: 1.25; margin: 0; }
+h2 { font-size: 17px; margin: 0 0 8px; }
+p { margin: 0; }
+button { font: inherit; color: inherit; background: none; border: 1px solid var(--axis); border-radius: 6px; padding: 5px 11px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--ink); }
+button:disabled { opacity: .4; cursor: default; }
+button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.muted { color: var(--ink-2); }
+.panel { background: var(--surface); border-radius: 8px; padding: 14px 16px; }
+
+header { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; align-items: start; }
+header p { color: var(--ink-2); grid-row: 2; }
+#theme { font-size: 13px; grid-row: 1 / 3; grid-column: 2; }
+
+#picker { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; margin: 12px 0; }
+#picker h2 { font-size: 13px; font-weight: 400; color: var(--ink-2); margin: 0 0 5px; }
+.chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.chips button { text-align: left; background: var(--surface); line-height: 1.25; }
+.chips button[aria-pressed="true"] { background: var(--ink); }
+.chips b { display: block; font-variant-numeric: tabular-nums; }
+.chips span { font-size: 13px; }
+
+#controls { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; padding: 8px 16px; position: sticky; top: 0; z-index: 3; box-shadow: 0 2px 8px rgba(0, 0, 0, .1); }
+#play { min-width: 92px; background: var(--ink); color: var(--surface); border-color: var(--ink); }
+#clock { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 82px; text-align: right; }
+.track { position: relative; flex: 1 1 260px; }
+.track input { width: 100%; margin: 0; display: block; height: 22px; accent-color: var(--ink); }
+.ticks { position: relative; height: 7px; margin: 0 8px; }
+.ticks i { position: absolute; width: 2px; height: 7px; margin-left: -1px; }
+.speed { display: flex; align-items: center; gap: 4px; }
+.speed button { padding: 5px 8px; font-size: 13px; }
+
+#now { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 32px; margin: 10px 0; }
+#say { min-height: 6.3em; }
+#say p + p { margin-top: 3px; }
+#say strong { font-variant-numeric: tabular-nums; }
+#kpi { display: grid; grid-template-columns: repeat(2, auto); gap: 6px 28px; margin: 0; align-content: start; }
+#kpi div { display: flex; flex-direction: column; justify-content: flex-end; }
+#kpi dt { font-size: 13px; color: var(--ink-2); }
+#kpi dd { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.25; white-space: nowrap; min-width: 9.2em; }
+#kpi small { font-size: 13px; font-weight: 400; color: var(--ink-2); }
+
+main { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 10px; align-items: start; }
+#ladder { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; font-variant-numeric: tabular-nums; }
+#ladder caption, figcaption { text-align: left; font-weight: 600; margin-bottom: 6px; }
+#ladder caption { padding-bottom: 4px; }
+#ladder th { font-size: 12px; font-weight: 400; color: var(--ink-2); text-align: right; padding: 0 6px 4px; white-space: nowrap; }
+#ladder td { height: 26px; padding: 0 6px; text-align: right; white-space: nowrap; }
+#ladder th:nth-child(1) { width: 74px; }
+#ladder th:nth-child(3) { width: 58px; }
+#ladder th:nth-child(4) { width: 134px; }
+#ladder th:nth-child(2), #ladder th:nth-child(4), #ladder td:nth-child(4) { text-align: left; }
+#ladder tr.best td:first-child { font-weight: 700; }
+#ladder tr.far td:first-child, #ladder tr.gap td:first-child { color: var(--ink-2); }
+#ladder tr.top-bid td { border-top: 1px solid var(--ink); }
+#ladder tr.hit { background: var(--wash); }
+.bar { display: flex; gap: 2px; height: 14px; }
+.bar i { flex: none; border-radius: 2px; }
+.bar .wait { flex: 0 1 auto; }
+.bar.cut { -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+.buy .wait { background: var(--buy-soft); } .buy .ours { background: var(--buy); }
+.sell .wait { background: var(--sell-soft); } .sell .ours { background: var(--sell); }
+.ours { min-width: 5px; }
+.foot { font-size: 13px; color: var(--ink-2); margin-top: 8px; min-height: 2.9em; }
+
+figure { margin: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 3px 16px; font-size: 13px; color: var(--ink-2); margin-bottom: 4px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend svg { flex: none; }
+#plot { position: relative; touch-action: pan-y; cursor: crosshair; }
+svg { display: block; }
+svg text { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+svg text.title { fill: var(--ink); font-size: 13px; font-weight: 600; }
+svg text.value { fill: var(--ink); font-weight: 600; }
+.g { stroke: var(--grid); } .a { stroke: var(--axis); }
+.line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.area { fill: var(--wash); }
+.order { stroke-width: 3; }
+.s1 { stroke: var(--buy); } .s2 { stroke: var(--sell); }
+.f1 { fill: var(--buy); } .f2 { fill: var(--sell); }
+.mark { stroke: var(--surface); stroke-width: 2; paint-order: stroke; }
+.later { opacity: .28; }
+#cursor { stroke: var(--ink); stroke-width: 1.5; }
+#hover { stroke: var(--ink-2); }
+.tip { position: absolute; top: 0; left: 0; pointer-events: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 7px 10px; font-size: 13px; line-height: 1.4; z-index: 2; max-width: 250px; box-shadow: 0 2px 10px rgba(0, 0, 0, .14); }
+.tip b { font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+
+.text { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.text ol, .text ul { margin: 0; padding-left: 20px; }
+.text li + li { margin-top: 5px; }
+.text p + p { margin-top: 8px; }
+.wide { grid-column: 1 / -1; }
+.strips { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 32px; margin-top: 14px; }
+.strips > div { position: relative; }
+.strips p { font-size: 13px; color: var(--ink-2); }
+.strips h3 { font-size: 14px; margin: 0 0 2px; }
+.col { fill: var(--context); } .col.on { fill: var(--ink); }
+details { margin-top: 10px; }
+summary { cursor: pointer; font-weight: 600; }
+.scroll { overflow-x: auto; margin-top: 8px; }
+.data { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.data caption { text-align: left; font-weight: 600; padding: 6px 0; }
+.data th { font-weight: 400; color: var(--ink-2); }
+.data th, .data td { text-align: right; padding: 3px 16px 3px 0; border-bottom: 1px solid var(--grid); vertical-align: top; }
+.data td.l, .data th.l { text-align: left; }
+kbd { font: inherit; font-size: 13px; border: 1px solid var(--axis); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+.keys { font-size: 13px; color: var(--ink-2); margin-top: 14px; line-height: 1.9; }
+
+@media (max-width: 1100px) { #say { min-height: 9.2em; } }
+@media (max-width: 960px) {
+  #say { min-height: 6.3em; }
+  main, .text, .strips, #now { grid-template-columns: minmax(0, 1fr); }
+  #kpi { grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 6px 16px; }
+  #kpi dd { min-width: 0; }
+}
+@media (max-width: 620px) {
+  .app { padding: 12px 10px 24px; }
+  .panel { padding: 12px 10px; }
+  #picker { grid-template-columns: 1fr; }
+  .chips button { padding: 5px 8px; }
+  .chips span { font-size: 12px; }
+  #kpi { grid-template-columns: 1fr 1fr; }
+  #kpi dd { font-size: 18px; }
+  #say { min-height: 7.7em; }
+  header p { grid-column: 1 / -1; }
+  #theme { grid-row: 1; }
+  .long, .keys, .speed button[aria-pressed="false"] { display: none; }
+  #controls { top: auto; bottom: 0; order: 9; border-radius: 8px 8px 0 0; box-shadow: 0 -2px 10px rgba(0, 0, 0, .14); }
+  .app { display: flex; flex-direction: column; }
+  #controls { padding: 8px 10px; gap: 6px; }
+  #controls > button { padding: 5px 9px; }
+  #play { min-width: 74px; }
+  .track { flex: 1 1 200px; order: -2; }
+  #clock { order: -1; font-size: 16px; }
+  .speed { margin-left: auto; }
+  #ladder { font-size: 13px; }
+  #ladder th:nth-child(1) { width: 62px; }
+  #ladder th:nth-child(3) { width: 46px; }
+  #ladder th:nth-child(4) { width: 126px; }
+  #ladder td, #ladder th { padding-left: 3px; padding-right: 3px; }
+}
+@media (max-width: 430px) { #say { min-height: 10.6em; } }
+@media (max-width: 350px) { #say { min-height: 12em; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Watch the model trade the order book</h1>
+    <p>A replay of past trading: the model was run on historical data in a simulator, and no real trades were made. These are examples, not a forecast of income.</p>
+    <p class="links"><a href="ru.html" hreflang="ru">In Russian</a> · <a href="https://github.com/ilyakz/sddp-hft">GitHub</a></p>
+    <button id="theme" type="button"></button>
+  </header>
+  <p id="missing" class="panel" hidden style="margin-top:14px">The recording data.js is missing. It is created by <kbd>./run_demo.sh --rebuild</kbd>.</p>
+
+  <nav id="picker" aria-label="Choose a window"></nav>
+
+  <section id="controls" class="panel" aria-label="Replay controls">
+    <button id="play" type="button">Play</button>
+    <button id="back" type="button" aria-label="Step back, 1 second" title="Step back, 1 s">−1 s</button>
+    <button id="step" type="button" aria-label="Step forward, 1 second" title="Step forward, 1 s"><span class="long">Step </span>+1 s</button>
+    <button id="next" type="button">Next trade</button>
+    <div class="track">
+      <input id="time" type="range" min="0" max="300" step="1" value="0" aria-label="Replay time">
+      <div class="ticks" id="ticks" aria-hidden="true"></div>
+    </div>
+    <output id="clock"></output>
+    <div class="speed" id="speed" role="group" aria-label="Speed"></div>
+  </section>
+
+  <section id="now" class="panel">
+    <div id="say"></div>
+    <dl id="kpi">
+      <div><dt>Position</dt><dd id="k-pos"></dd></div>
+      <div><dt id="k-pnl-name"></dt><dd id="k-pnl"></dd></div>
+      <div><dt>Our orders executed</dt><dd id="k-vol"></dd></div>
+      <div><dt>Received minus paid</dt><dd id="k-cash"></dd></div>
+    </dl>
+  </section>
+
+  <main>
+    <section class="panel">
+      <table id="ladder">
+        <caption>Order book: others' orders and ours, lots</caption>
+        <thead><tr><th scope="col">Price</th><th scope="col">Queue</th><th scope="col">Others</th><th scope="col">Ours</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="foot" id="refused" style="color:var(--ink);min-height:0"></p>
+      <p class="foot" id="outside"></p>
+    </section>
+    <figure class="panel">
+      <div class="legend">
+        <span><svg width="18" height="10"><path class="line" d="M1 5H17"/></svg>mid price</span>
+        <span><svg width="18" height="10"><path class="order s1" d="M0 5H18"/></svg>our buy order</span>
+        <span><svg width="18" height="10"><path class="order s2" d="M0 5H18"/></svg>our sell order</span>
+        <span><svg width="12" height="12"><path class="f1" d="M6 1 11 11H1Z"/></svg>bought</span>
+        <span><svg width="12" height="12"><path class="f2" d="M6 11 11 1H1Z"/></svg>sold</span>
+      </div>
+      <div id="plot"></div>
+      <figcaption class="foot" style="font-weight:400;margin-bottom:0;min-height:0">The faded part to the right of the line has not happened yet, and the model cannot see it. Click to move the replay to that moment.</figcaption>
+    </figure>
+  </main>
+
+  <div class="text">
+    <section class="panel">
+      <h2>What the model does</h2>
+      <ol id="how"></ol>
+    </section>
+    <section class="panel">
+      <h2>How to read the screen</h2>
+      <ul>
+        <li><b>Order book.</b> The list of waiting orders, one price per row. The best prices are in bold: the highest among buyers and the lowest among sellers.</li>
+        <li><b>Queue.</b> Orders at one price are executed from left to right: first come, first served. The bright part of the bar is our order, and to its left are those ahead of us. A very small order is drawn slightly wider so that you can see it; the exact numbers are next to it.</li>
+        <li><b>Position.</b> How many lots we hold. Plus means we bought more than we sold. Minus means we sold more than we bought and have to buy back.</li>
+        <li><b>Profit at the mid price.</b> Everything received for sales minus everything paid for purchases, plus the position valued halfway between the best prices. Closing the position at market costs more, so the final result of the window may differ.</li>
+        <li><b>Model estimate.</b> The average change of profit over 10 seconds across the scenarios it built. It includes orders already waiting and the closing of the position, so it can be negative. Reality may turn out differently.</li>
+        <li id="units"></li>
+        <li><b>Simplifications.</b> Other participants do not react to our orders. The record does not show who cancelled an order, so cancellations are spread over the whole queue in proportion. This is why some volumes are fractional.</li>
+      </ul>
+    </section>
+    <section class="panel wide">
+      <h2>How the windows were chosen</h2>
+      <p>The model was run on <span id="count"></span> five-minute windows of each market, and three were kept: the largest loss, the largest profit and the first one without trades. These are extreme cases. They show how the program works and say nothing about whether it earns well. Each window was computed once, with one set of random scenarios.</p>
+      <p>With another set of scenarios the same window can end differently. The RTS window at 12:15 was computed eight times, with results from a loss of 1220 points to a profit of 566. Over all 24 RTS windows and eight sets the average result is a loss of 34.6 points per window.</p>
+      <p>The main tests were on two other days, whose windows are not shown here. With the same settings (12 scenarios per step, one decision every 5 seconds) and no fees, the model lost about 330 dollars on BTCUSD on 22 October 2020 and about 21 dollars on 1 December 2026.</p>
+      <div class="strips" id="strips"></div>
+      <details><summary>All windows as a table</summary><div class="scroll strips" id="windows-table"></div></details>
+    </section>
+  </div>
+
+  <details class="panel"><summary>Trades and decisions of this window as a table</summary><div id="trace-table"></div></details>
+
+  <p class="keys"><kbd>Space</kbd> play and pause &nbsp; <kbd>←</kbd> <kbd>→</kbd> 1 second &nbsp; <kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd> 5 seconds, one decision &nbsp; <kbd>N</kbd> next trade &nbsp; <kbd>Home</kbd> <kbd>End</kbd> start and end &nbsp; <kbd>1</kbd>…<kbd>6</kbd> choose a window &nbsp; <kbd>+</kbd> <kbd>−</kbd> speed</p>
+</div>
+
+<script src="data.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const THEMES = [["", "system"], ["light", "light"], ["dark", "dark"]];
+let theme = 0;
+try { theme = Math.max(0, THEMES.findIndex(t => t[0] === localStorage.getItem("demo-theme"))); } catch {  }
+function applyTheme() {
+  const [key, name] = THEMES[theme];
+  key ? document.documentElement.dataset.theme = key : delete document.documentElement.dataset.theme;
+  $("theme").textContent = "Theme: " + name;
+  try { localStorage.setItem("demo-theme", key); } catch {  }
+}
+$("theme").onclick = () => { theme = (theme + 1) % THEMES.length; applyTheme(); };
+applyTheme();
+const minus = s => s.replace("-", "−");
+function fmt(x, dec = 1, min = 0) {
+  const y = Math.abs(x) < 0.5 * 10 ** -dec ? 0 : x;
+  return minus(y.toLocaleString("en-US", { minimumFractionDigits: min, maximumFractionDigits: dec }));
+}
+const signed = (x, s) => (x > 0 && /[1-9]/.test(s) ? "+" : "") + s;
+function plural(x, one, few, many) {
+  return Math.abs(Math.abs(x) - 1) < 0.04 ? one : many;
+}
+const lots = x => `${fmt(x)}\u00a0${plural(x, "lot", "lots", "lots")}`;
+const two = n => String(n).padStart(2, "0");
+const clock = (s, sec = true) => { s = Math.floor(s + 1e-6); return `${two(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}` + (sec ? ":" + two(s % 60) : ""); };
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in attrs) k === "class" ? e.className = attrs[k] : e.setAttribute(k, attrs[k]);
+  e.append(...kids);
+  return e;
+}
+
+function start(D) {
+const END = 300, PERIOD = D.dt, LAST = END / PERIOD - 1;
+const PICKS = { worst: "largest loss", best: "largest profit", idle: "no trades" };
+const MARKETS = {
+  rts: {
+    title: "RTS index future, 1 July 2014, Moscow time",
+    price: p => fmt(p, 0), scale: () => 1,
+    money: (x, sign) => { const s = fmt(x); return (sign ? signed(x, s) : s) + "\u00a0" + plural(x, "point", "points", "points"); },
+    moneyTitle: "points",
+    about: "Twenty-four windows in a row, from 12:00 to 14:00. This part of the day was used to choose settings, so it cannot serve as a test. The scenarios come from trading between 10:00 and 12:00.",
+  },
+  btc: {
+    title: "Bitcoin, BTCUSD on Bybit, 21 October 2020, UTC",
+    price: p => fmt(p / 20, 2, 1), scale: mid => D.markets.btc.lot / mid,
+    money: (x, sign) => { const s = fmt(x, 2, 2); return (sign ? signed(x, s) : s) + "\u00a0$"; },
+    moneyTitle: "dollars",
+    about: "One window in every hour: at 00:30, 01:30 and so on. The scenarios come from the same day, before and after the window, except the window itself and the two next to it. In real trading later data would not exist, so this is not a test either.",
+  },
+};
+const W = D.windows.map(w => {
+  const m = MARKETS[w.market], cfg = D.markets[w.market];
+  const midLevel = w.bb.map((b, j) => (b + w.ba[j]) / 2);
+  const raw = l => w.price0 + D.tick * (l - 1);
+  const k = m.scale(raw(midLevel[0]));
+  const pnl = w.P.map(x => x * k);
+  let c = Math.round(midLevel[0]);
+  const center = midLevel.map(x => (Math.abs(x - c) > 2.5 && (c = Math.round(x)), c));
+  const vols = [...w.bid.flat(), ...w.ask.flat()].filter(x => x > 0).sort((a, b) => a - b);
+  const refused = w.decisions.map(({ post }, n) => {
+    const j = (n + 1) * PERIOD, out = post.filter(([s, l]) => !w.own[j].some(o => o[0] === s && o[1] === l));
+    const far = out.filter(([s, l]) => s === 1 ? l < w.bb[j] - 4 : l > w.ba[j] + 4).length;
+    return { all: out.length, far, now: out.length - far };
+  });
+  let done = 0;
+  const fills = w.fills.map(([t, side, l, vol, mid]) => ({ t, side, l, vol, mid, total: done += vol }));
+  return { ...w, m, cfg, midLevel, center, pnl, k, fills, refused, final: w.pnl * k, cash: w.A.map(a => a * k),
+    price: l => m.price(raw(l)), barMax: vols[Math.floor(vols.length * 0.97)] };
+});
+
+let win = W[0], pos = 0, frame = 0, playing = false, speed = 10, last = 0;
+const filledBy = t => win.fills.filter(f => f.t <= t);
+const chips = [];
+for (const key in MARKETS) {
+  const box = el("div", { class: "chips" });
+  W.forEach((w, n) => {
+    if (w.market !== key) return;
+    const b = el("button", { type: "button", "aria-pressed": "false" }, el("b", {}, `${clock(w.t0, false)}–${clock(w.t0 + END, false)}`), el("span", {}, PICKS[w.pick]));
+    b.onclick = () => select(n);
+    chips[n] = b;
+    box.append(b);
+  });
+  $("picker").append(el("div", {}, el("h2", {}, MARKETS[key].title), box));
+}
+
+function select(n) {
+  win = W[n];
+  chips.forEach((b, i) => b.setAttribute("aria-pressed", i === n));
+  $("next").disabled = !win.fills.length;
+  $("ticks").replaceChildren(...win.fills.map(f => el("i", { style: `left:${100 * f.t / END}%;background:var(--${f.side === 1 ? "buy" : "sell"})` })));
+  $("units").replaceChildren(el("b", {}, "Units. "), win.market === "rts"
+    ? `A lot is one futures contract, and the price is in index points. Profit is the price difference in points summed over all lots. The model holds at most ${win.cfg.Vmax} lots at one price. A fee of ${fmt(win.cfg.c)} points per lot is already deducted from every trade.`
+    : `A lot is ${win.cfg.lot} dollars of the contract, and the model holds at most ${win.cfg.Vmax} lots at one price. Fees are not included. Profit is converted to dollars approximately, because the contract settles in bitcoin.`);
+  traceTable();
+  play(false);
+  drawPlot();
+  seek(0);
+}
+const REACH = 6;
+const rows = Array.from({ length: 2 * REACH + 1 }, () => {
+  const bar = el("div", { class: "bar" }), tds = [el("td"), el("td", {}, bar), el("td"), el("td")];
+  const tr = el("tr", {}, ...tds);
+  $("ladder").tBodies[0].append(tr);
+  return { tr, bar, price: tds[0], vol: tds[2], own: tds[3] };
+});
+
+function drawLadder(j) {
+  const bb = win.bb[j], ba = win.ba[j], own = win.own[j];
+  const recent = win.fills.filter(f => f.t <= j && f.t > j - 2);
+  rows.forEach((r, i) => {
+    const l = win.center[j] + REACH - i;
+    const mine = own.find(o => o[1] === l);
+    const buy = mine ? mine[0] === 1 : l <= (bb + ba) / 2;
+    const d = buy ? bb - l : l - ba;
+    const known = d >= 0 && d < 5;
+    const V = known ? (buy ? win.bid : win.ask)[j][d] : 0;
+    const hits = recent.filter(f => f.l === l);
+    r.tr.className = [buy ? "buy" : "sell", d === 0 && "best", d < 0 && "gap", d > 4 && "far", l === bb && "top-bid", hits.length && "hit"].filter(Boolean).join(" ");
+    r.price.textContent = win.price(l);
+    r.vol.textContent = known ? fmt(V, 0) : "";
+    if (hits.length) {
+      const side = hits[hits.length - 1].side, v = hits.reduce((s, f) => s + (f.side === side ? f.vol : 0), 0);
+      r.own.textContent = side === 1 ? `▲ bought ${fmt(v)}` : `▼ sold ${fmt(v)}`;
+    } else r.own.textContent = mine ? `${fmt(mine[2])}, ahead ${fmt(mine[3], 0)}` : "";
+    const parts = mine ? [["wait", mine[3]], ["ours", mine[2]], ["wait", mine[4]]] : [["wait", V]];
+    const sum = parts.reduce((s, p) => s + p[1], 0), scale = Math.max(win.barMax, sum);
+    r.bar.classList.toggle("cut", sum > win.barMax);
+    r.bar.replaceChildren(...parts.filter(p => p[1] > 0).map(([cls, v]) => {
+      const i = el("i", { class: cls });
+      i.style.width = (94 * v / scale).toFixed(2) + "%";
+      return i;
+    }));
+  });
+  const out = own.filter(o => Math.abs(o[1] - win.center[j]) > REACH);
+  const k = Math.floor(j / PERIOD), no = k && j < END ? win.refused[k - 1] : { all: 0 };
+  $("refused").textContent = no.all ? whyRefused(no, win.decisions[k - 1].post.length) : "";
+  $("outside").textContent = (out.length ? "Outside the ladder: " + out.map(o => `${o[0] === 1 ? "buy" : "sell"} ${fmt(o[2])} at ${win.price(o[1])}`).join("; ") + ". " : "") +
+    "Sellers are above the line, buyers below. The record shows the five best prices on each side.";
+}
+
+function whyRefused({ all, far, now }, asked) {
+  const who = asked === 1 ? "The previous order did not reach the book" : all === asked ? `None of the ${asked} previous orders reached the book`
+    : `${all} of the ${asked} previous orders did not reach the book`;
+  const why = far && now ? `${far} ended up too far from the best prices and ${now} would have been executed at once`
+    : (all === 1 ? "it " : "they ") + (far ? "ended up too far from the best prices" : "would have been executed at once");
+  return `${who}: the price moved within 5 seconds, and ${why}.`;
+}
+function describe(post, side) {
+  const p = post.filter(x => x[0] === side).sort((a, b) => a[1] - b[1]);
+  if (!p.length) return "";
+  const verb = side === 1 ? "buy" : "sell", price = x => win.price(x[1]);
+  const same = p.every(x => x[2] === p[0][2]);
+  if (p.length === 1) return `${verb} ${lots(p[0][2])} at ${price(p[0])}`;
+  if (same && p.length > 2) return `${verb} ${lots(p[0][2])} at each of ${p.length} prices from ${price(p[0])} to ${price(p[p.length - 1])}`;
+  if (same) return `${verb} ${lots(p[0][2])} each at ${price(p[0])} and ${price(p[1])}`;
+  return verb + " " + p.map(x => `${lots(x[2])} at ${price(x)}`).join(", ");
+}
+
+function drawSay(j) {
+  const out = [];
+  const p = (...kids) => out.push(el("p", {}, ...kids));
+  const paths = D.B ** D.H;
+  if (j === END) {
+    const S = win.closed;
+    p(el("strong", {}, clock(win.t0 + END)), Math.abs(S) > 1e-6
+      ? ` The window is over. The remaining ${lots(Math.abs(S))} ${S > 0 ? "sold" : "bought"} at market. Result: ${win.m.money(win.final, true)}.`
+      : ` The window ended with no position, so there is nothing to close. Result: ${win.m.money(win.final, true)}.`);
+  } else {
+    const k = Math.floor(j / PERIOD), at = win.t0 + k * PERIOD;
+    if (k === LAST) {
+      p(el("strong", {}, clock(at)), ` Less than one period is left, so there are no new decisions. At ${clock(win.t0 + END)} the remaining position will be closed at market.`);
+    } else {
+      const { post, promise } = win.decisions[k];
+      const S = win.S[k * PERIOD], standing = win.own[k * PERIOD].length > 0;
+      if (post.length) {
+        const what = [describe(post, 1), describe(post, 2)].filter(Boolean).join("; ");
+        p(el("strong", {}, clock(at)), ` Decision: ${what}. ${post.length > 1 ? "The orders reach" : "The order reaches"} the book at ${clock(at + PERIOD)}.`);
+      } else {
+        p(el("strong", {}, clock(at)), ` Decision: no new orders. None of them improves the average result.`);
+      }
+      const extra = [standing && "waiting orders", Math.abs(S) > 1e-6 && "the open position"].filter(Boolean).join(" and ");
+      p(el("span", { class: "muted" }, `Model estimate for 10 seconds, average of ${paths} scenarios: ${win.m.money(promise * win.k, true)}${extra ? ", including " + extra : ""}.`));
+    }
+    const ev = win.fills.filter(f => f.t <= j && f.t > k * PERIOD);
+    if (ev.length) {
+      const text = [1, 2].map(s => ev.filter(f => f.side === s)).filter(x => x.length).map(x => {
+        const v = x.reduce((a, f) => a + f.vol, 0), ls = x.map(f => f.l), lo = Math.min(...ls), hi = Math.max(...ls);
+        return `${x[0].side === 1 ? "bought" : "sold"} ${lots(v)} at ${lo === hi ? win.price(lo) : win.price(lo) + "–" + win.price(hi)}`;
+      }).join(", ");
+      p("Executed in these 5 seconds: ", el("strong", {}, text), ".");
+    }
+  }
+  $("say").replaceChildren(...out);
+}
+
+function drawKpi(j) {
+  const S = j === END ? 0 : win.S[j], f = filledBy(j);
+  $("k-pos").textContent = (Math.abs(S) < 0.05 ? "0" : signed(S, fmt(S))) + "\u00a0" + plural(S, "lot", "lots", "lots");
+  $("k-pnl-name").textContent = j === END ? "Result after closing" : "Profit at the mid price";
+  $("k-pnl").textContent = win.m.money(j === END ? win.final : win.pnl[j], true);
+  $("k-vol").textContent = lots(f.length ? f[f.length - 1].total : 0);
+  $("k-cash").textContent = win.m.money(j === END ? win.final : win.cash[j], true);
+}
+const NS = "http://www.w3.org/2000/svg";
+const plot = $("plot");
+let geo = null;
+
+function niceTicks(lo, hi, n) {
+  const raw = (hi - lo) / n, p = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 5, 10].map(x => x * p).find(x => x >= raw) || 10 * p;
+  const out = [];
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-6; v += step) out.push(Math.abs(v) < step * 1e-6 ? 0 : v);
+  return { out, dec: Math.max(0, -Math.floor(Math.log10(step) + 1e-9)) };
+}
+const triangle = (x, y, side) => { const s = side === 1 ? 1 : -1; return `M${x} ${y - 6 * s}L${x + 6} ${y + 5 * s}H${x - 6}Z`; };
+
+function drawPlot() {
+  const width = plot.clientWidth, narrow = width < 520;
+  if (!width) return;
+  const left = narrow ? 52 : 60, right = 14, H = { price: 200, pos: 40, pnl: 88 }, title = 24;
+  const y0 = { price: title, pos: 0, pnl: 0 };
+  y0.pos = y0.price + H.price + 10 + title;
+  y0.pnl = y0.pos + H.pos + 10 + title;
+  const bottom = y0.pnl + H.pnl, height = bottom + 22;
+  const x = t => left + (width - left - right) * t / END;
+  const step = (vals, y) => vals.map((v, j) => j ? `H${x(j).toFixed(1)}V${y(v).toFixed(1)}` : `M${x(0)} ${y(v).toFixed(1)}`).join("");
+  const scale = (lo, hi, top, h) => v => top + h * (hi - v) / (hi - lo);
+  const orderLevels = win.own.flat().map(o => o[1]), fillLevels = win.fills.map(f => f.l);
+  const levels = [...win.bb, ...win.ba, ...orderLevels, ...fillLevels];
+  const lo = Math.min(...levels) - 1, hi = Math.max(...levels) + 1;
+  const yp = scale(lo, hi, y0.price, H.price);
+  const unit = win.market === "rts" ? 1 : 1 / 20, show = l => (win.price0 + D.tick * (l - 1)) * unit;
+  const tp = niceTicks(show(lo), show(hi), narrow ? 4 : 5);
+  let base = tp.out.map(v => { const y = yp(1 + (v / unit - win.price0) / D.tick); return `<path class="g" d="M${left} ${y}H${width - right}"/><text x="${left - 8}" y="${y + 4}" text-anchor="end">${fmt(v, tp.dec, tp.dec)}</text>`; }).join("");
+  const runs = [], open = new Map();
+  for (let j = 0; j < END; j++) {
+    for (const [side, l] of win.own[j]) {
+      const key = side + ":" + l, r = open.get(key);
+      if (r && r.to === j) r.to = j + 1;
+      else { const n = { side, l, from: j, to: j + 1 }; open.set(key, n); runs.push(n); }
+    }
+  }
+  const orders = runs.map(r => `<path class="order s${r.side}" d="M${x(r.from)} ${yp(r.l)}H${x(r.to)}"/>`).join("");
+  const reach = Math.max(win.cfg.Vmax, ...win.S.map(Math.abs)), ys = scale(-reach, reach, y0.pos, H.pos);
+  const area = (vals, y) => step(vals, y) + `V${y(0)}H${x(0)}Z`;
+  const top = Math.max(...niceTicks(-reach, reach, 4).out);
+  base += [top, 0, -top].map(v => `<path class="${v ? "g" : "a"}" d="M${left} ${ys(v)}H${width - right}"/><text x="${left - 8}" y="${ys(v) + 4}" text-anchor="end">${signed(v, fmt(v))}</text>`).join("");
+  const all = [...win.pnl, win.final, 0];
+  let a = Math.min(...all), b = Math.max(...all);
+  if (b - a < 1e-9) { a = -win.k * 10 * win.cfg.Vmax; b = -a; }
+  const pad = 0.08 * (b - a); a -= pad; b += pad;
+  const yr = scale(a, b, y0.pnl, H.pnl), tr = niceTicks(a, b, 3);
+  base += tr.out.map(v => `<path class="${v ? "g" : "a"}" d="M${left} ${yr(v)}H${width - right}"/><text x="${left - 8}" y="${yr(v) + 4}" text-anchor="end">${signed(v, fmt(v, tr.dec, tr.dec))}</text>`).join("");
+
+  for (let t = 0; t <= END; t += 60) base += `<text x="${x(t)}" y="${height - 5}" text-anchor="${t === END ? "end" : t ? "middle" : "start"}">${clock(win.t0 + t, false)}</text>`;
+  const head = (y, s) => `<text class="title" x="${narrow ? 0 : left}" y="${y - 10}">${s}</text>`;
+  base += head(y0.price, win.market === "rts" ? "Price, points" : "Price, dollars") + head(y0.pos, "Position, lots") + head(y0.pnl, `Profit at the mid price, ${win.m.moneyTitle}`);
+
+  const data = `<path class="line" d="${step(win.midLevel, yp)}"/>${orders}` +
+    `<path class="area" d="${area(win.S, ys)}"/><path class="line" d="${step(win.S, ys)}"/>` +
+    `<path class="area" d="${area(win.pnl, yr)}"/><path class="line" d="${step(win.pnl, yr)}V${yr(win.final)}"/>`;
+  const marks = win.fills.map(f => `<path class="mark f${f.side}" d="${triangle(x(f.t), yp(f.l), f.side)}"/>`).join("");
+  const sum = `Price, position and profit over the window ${clock(win.t0, false)}–${clock(win.t0 + END, false)}. Trades: ${win.fills.length}. Result: ${win.m.money(win.final, true)}. The numbers are in the table below.`;
+  plot.innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${sum}">
+    <defs><clipPath id="past"><rect x="0" y="0" width="0" height="${height}"/></clipPath><clipPath id="ahead"><rect x="0" y="0" width="${width}" height="${height}"/></clipPath></defs>
+    ${base}<g clip-path="url(#ahead)" class="later">${data}</g><g clip-path="url(#past)">${data}</g>${marks}
+    <g id="total" hidden><circle class="mark" cx="${x(END)}" cy="${yr(win.final)}" r="5" fill="var(--ink)"/><text class="value" x="${x(END) - 9}" y="${yr(win.final) + (win.final > (a + b) / 2 ? 18 : -9)}" text-anchor="end">${win.m.money(win.final, true)}</text></g>
+    <path id="hover" d="" /><path id="cursor" d=""/></svg><div class="tip" hidden></div>`;
+  geo = { x, left, right, width, top: y0.price, vline: t => Object.keys(y0).map(k => `M${x(t)} ${y0[k]}v${H[k]}`).join(""), past: plot.querySelector("#past rect"), ahead: plot.querySelector("#ahead rect"),
+    marks: [...plot.querySelectorAll("svg > .mark")], tip: plot.querySelector(".tip") };
+}
+
+function drawCursor(j) {
+  if (!geo) return;
+  const x = geo.x(j);
+  geo.past.setAttribute("width", j === END ? geo.width : x);
+  geo.ahead.setAttribute("x", j === END ? geo.width : x);
+  $("cursor").setAttribute("d", geo.vline(j));
+  win.fills.forEach((f, i) => geo.marks[i].classList.toggle("later", f.t > j));
+  $("total").toggleAttribute("hidden", j !== END);
+}
+
+const timeAt = e => { const r = plot.getBoundingClientRect(); return Math.min(END, Math.max(0, Math.round((e.clientX - r.left - geo.left) / (geo.width - geo.left - geo.right) * END))); };
+function showTip(e) {
+  const j = timeAt(e), x = geo.x(j), tip = geo.tip;
+  const line = (value, name) => el("div", {}, el("b", {}, value), " " + name);
+  const kids = [el("div", { class: "muted" }, clock(win.t0 + j) + (j > frame ? ", still ahead" : "")),
+    line(win.price(win.midLevel[j]), "mid price"), line(signed(win.S[j], fmt(win.S[j])), "position"),
+    line(win.m.money(j === END ? win.final : win.pnl[j], true), j === END ? "result after closing" : "profit")];
+  for (const o of win.own[j]) kids.push(line(`${o[0] === 1 ? "buy" : "sell"} ${fmt(o[2])}`, `at ${win.price(o[1])}, ahead ${fmt(o[3], 0)}`));
+  for (const f of win.fills) if (Math.abs(f.t - j) < 1.5) kids.push(line(`${f.side === 1 ? "▲ bought" : "▼ sold"} ${fmt(f.vol)}`, `at ${win.price(f.l)}`));
+  tip.replaceChildren(...kids);
+  tip.hidden = false;
+  const w = tip.offsetWidth;
+  tip.style.transform = `translate(${x + 14 + w > geo.width ? Math.max(0, x - 14 - w) : x + 14}px, ${geo.top + 6}px)`;
+  $("hover").setAttribute("d", geo.vline(j));
+}
+function hideTip() { if (geo) { geo.tip.hidden = true; $("hover").setAttribute("d", ""); } }
+plot.addEventListener("pointermove", e => { if (!geo) return; if (e.buttons) seek(timeAt(e)); showTip(e); });
+plot.addEventListener("pointerdown", e => { if (geo && e.button === 0) { plot.setPointerCapture(e.pointerId); play(false); seek(timeAt(e)); } });
+plot.addEventListener("pointerleave", hideTip);
+new ResizeObserver(() => { if (geo && geo.width !== plot.clientWidth) { drawPlot(); drawCursor(frame); } drawStrips(); }).observe(plot);
+function seek(t) {
+  pos = Math.min(END, Math.max(0, t));
+  frame = Math.floor(pos + 1e-9);
+  $("time").value = frame;
+  $("time").setAttribute("aria-valuetext", clock(win.t0 + frame));
+  $("clock").textContent = clock(win.t0 + frame);
+  drawLadder(frame);
+  drawSay(frame);
+  drawKpi(frame);
+  drawCursor(frame);
+}
+function play(on) {
+  if (on && frame === END) seek(0);
+  playing = on;
+  $("play").textContent = on ? "Pause" : "Play";
+  $("say").setAttribute("aria-live", on ? "off" : "polite");
+  if (on) { last = performance.now(); requestAnimationFrame(tick); }
+}
+function tick(now) {
+  if (!playing) return;
+  const before = frame;
+  pos = Math.min(END, pos + speed * Math.min(now - last, 1500) / 1000);
+  last = now;
+  if (Math.floor(pos + 1e-9) !== before) seek(pos);
+  frame === END ? play(false) : requestAnimationFrame(tick);
+}
+function jump(d) { play(false); seek(frame + d); }
+function nextFill() {
+  if (!win.fills.length) return;
+  const f = win.fills.find(f => Math.ceil(f.t) > frame) || win.fills[0];
+  play(false);
+  seek(Math.ceil(f.t));
+}
+
+const SPEEDS = [1, 5, 10, 30], small = matchMedia("(max-width: 620px)");
+const speedButtons = SPEEDS.map(v => { const b = el("button", { type: "button", title: `${v} ${plural(v, "second", "seconds", "seconds")} of the record per second` }, v + "×"); b.onclick = () => setSpeed(v === speed && small.matches ? SPEEDS[(SPEEDS.indexOf(v) + 1) % SPEEDS.length] : v); return b; });
+$("speed").append(...speedButtons);
+function setSpeed(v) { speed = v; speedButtons.forEach((b, i) => b.setAttribute("aria-pressed", SPEEDS[i] === v)); }
+setSpeed(speed);
+
+$("play").onclick = () => play(!playing);
+$("back").onclick = () => jump(-1);
+$("step").onclick = () => jump(1);
+$("next").onclick = nextFill;
+$("time").oninput = e => { play(false); seek(+e.target.value); };
+document.addEventListener("click", e => { const b = e.target.closest("button"); if (b && e.detail) b.blur(); });
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if ((e.key === " " || e.key === "Enter") && e.target.closest("button, summary")) return;
+  const d = e.shiftKey ? PERIOD : 1;
+  const act = e.key === " " ? () => play(!playing) : e.key === "ArrowRight" ? () => jump(d) : e.key === "ArrowLeft" ? () => jump(-d)
+    : e.key === "Home" ? () => jump(-END) : e.key === "End" ? () => jump(END) : e.code === "KeyN" ? nextFill
+    : /^[1-9]$/.test(e.key) && W[e.key - 1] ? () => select(e.key - 1)
+    : e.key === "+" || e.key === "=" ? () => setSpeed(SPEEDS[Math.min(SPEEDS.indexOf(speed) + 1, SPEEDS.length - 1)])
+    : e.key === "-" ? () => setSpeed(SPEEDS[Math.max(SPEEDS.indexOf(speed) - 1, 0)]) : null;
+  if (act) { e.preventDefault(); act(); }
+});
+const inner = D.H * D.dt;
+$("how").append(...[
+  `Every ${D.dt} seconds it looks at the order book: prices, volumes, its own orders and position.`,
+  `It takes ${D.dt}-second pieces of past trading that started in a similar way and builds scenarios for the next ${inner} seconds: ${D.B} scenarios for the first ${D.dt} seconds and ${D.B} continuations of each, ${D.B ** D.H} in total.`,
+  "It solves a linear program: which orders to post so that the average profit over the scenarios is largest. Queue position and fees are included. An order is executed when its turn comes, even if that is no longer profitable.",
+  `New orders join the back of the queue ${D.dt} seconds later, and the previous ones are cancelled. If the price has moved in the meantime, an order may not reach the book: it is deeper than the five best prices, or it would be executed at once. The model sends no market orders within the window.`,
+  "At the end of the window the remaining position is closed at market, that is, at once and at the prices available in the book.",
+].map(s => el("li", {}, s)));
+$("count").textContent = D.markets.rts.all.length;
+const strips = Object.keys(MARKETS).map(key => {
+  const m = MARKETS[key], all = D.markets[key].all.map(w => ({ ...w, value: w.pnl * m.scale(w.mid) }));
+  const traded = all.filter(w => w.fills > 0), up = traded.filter(w => w.value > 0).length, down = traded.filter(w => w.value < 0).length;
+  const box = el("div"), tip = el("div", { class: "tip", hidden: "" }), svg = el("div");
+  box.append(el("h3", {}, key === "rts" ? "RTS future: result per window, points" : "Bitcoin: result per window, dollars"), svg, tip,
+    el("p", {}, `${m.about} There were trades in ${traded.length} of ${all.length} windows: ${up} with a profit, ${down} with a loss. The windows shown here are highlighted.`));
+  $("strips").append(box);
+  const body = el("tbody", {}, ...all.map(w => el("tr", {}, el("td", { class: "l" }, clock(w.t0, false)), el("td", {}, String(w.posting)), el("td", {}, fmt(w.fills)), el("td", {}, w.fills > 0 ? m.money(w.value, true) : "—"))));
+  $("windows-table").append(el("table", { class: "data" }, el("caption", {}, key === "rts" ? "RTS future" : "Bitcoin"),
+    el("thead", {}, el("tr", {}, el("th", { class: "l" }, "Start"), el("th", {}, "Decisions with orders"), el("th", {}, "Executed, lots"), el("th", {}, "Result"))), body));
+  return { key, m, all, svg, tip, box };
+});
+
+function drawStrips() {
+  for (const s of strips) {
+    const width = s.svg.clientWidth, h = 120, left = 48, bottom = 20;
+    if (!width) continue;
+    const vals = s.all.map(w => w.value), lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), pad = 0.12 * (hi - lo) || 1;
+    const y = v => 4 + (h - bottom - 4) * (hi + pad - v) / (hi - lo + 2 * pad);
+    const slot = (width - left) / s.all.length, bw = Math.min(14, slot - 2), t = niceTicks(lo - pad, hi + pad, 3);
+    const shown = new Set(W.filter(w => w.market === s.key).map(w => w.t0));
+    const col = (w, i) => {
+      const cx = left + slot * (i + 0.5), y1 = y(w.value), z = y(0), g = Math.abs(y1 - z), r = Math.min(4, g), d = Math.sign(y1 - z);
+      const cls = shown.has(w.t0) ? "col on" : "col";
+      if (g < 1.5) return `<rect class="${cls}" x="${cx - bw / 2}" y="${z - 1.5}" width="${bw}" height="3" rx="1.5"/>`;
+      return `<path class="${cls}" d="M${cx - bw / 2} ${z}V${y1 - d * r}Q${cx - bw / 2} ${y1} ${cx - bw / 2 + r} ${y1}H${cx + bw / 2 - r}Q${cx + bw / 2} ${y1} ${cx + bw / 2} ${y1 - d * r}V${z}Z"/>`;
+    };
+    s.svg.innerHTML = `<svg width="${width}" height="${h}" role="img" aria-label="Result of each of the ${s.all.length} windows. The numbers are in the table below.">` +
+      t.out.map(v => `<path class="${v ? "g" : "a"}" d="M${left} ${y(v)}H${width}"/><text x="${left - 8}" y="${y(v) + 4}" text-anchor="end">${signed(v, fmt(v, t.dec, t.dec))}</text>`).join("") +
+      s.all.map(col).join("") +
+      s.all.map((w, i) => i % 4 ? "" : `<text x="${left + slot * (i + 0.5)}" y="${h - 4}" text-anchor="middle">${clock(w.t0, false)}</text>`).join("") + "</svg>";
+    s.svg.onpointermove = e => {
+      const r = s.svg.getBoundingClientRect(), i = Math.floor((e.clientX - r.left - left) / slot), w = s.all[i];
+      s.tip.hidden = !w;
+      if (!w) return;
+      s.tip.replaceChildren(el("div", { class: "muted" }, `${clock(w.t0, false)}–${clock(w.t0 + END, false)}`),
+        el("div", {}, el("b", {}, w.fills > 0 ? s.m.money(w.value, true) : "no trades")),
+        el("div", {}, `${lots(w.fills)} executed, ${w.posting} of ${END / PERIOD - 1} decisions with orders`));
+      const x = left + slot * (i + 0.5), tw = s.tip.offsetWidth;
+      s.tip.style.transform = `translate(${x + 12 + tw > width ? Math.max(0, x - 12 - tw) : x + 12}px, 26px)`;
+    };
+    s.svg.onpointerleave = () => { s.tip.hidden = true; };
+  }
+}
+function traceTable() {
+  const table = (cap, heads, body) => el("div", { class: "scroll" }, el("table", { class: "data" }, el("caption", {}, cap),
+    el("thead", {}, el("tr", {}, ...heads.map(([h, l]) => el("th", l ? { class: "l" } : {}, h)))), el("tbody", {}, ...body)));
+  const td = (s, l) => el("td", l ? { class: "l" } : {}, s);
+  const fills = win.fills.map(f => el("tr", {}, td(clock(win.t0 + f.t), 1), td(f.side === 1 ? "▲ bought" : "▼ sold", 1), td(fmt(f.vol)), td(win.price(f.l)), td(fmt(f.mid * (win.market === "rts" ? 1 : 1 / 20), 2))));
+  const plans = win.decisions.map((d, k) => el("tr", {}, td(clock(win.t0 + k * PERIOD), 1), td(d.post.length ? [describe(d.post, 1), describe(d.post, 2)].filter(Boolean).join("; ") + (win.refused[k].all ? `. Not accepted: ${win.refused[k].all} of ${d.post.length}` : "") : "none", 1),
+    td(win.m.money(d.promise * win.k, true)), td(signed(win.S[k * PERIOD], fmt(win.S[k * PERIOD]))), td(win.m.money(win.pnl[k * PERIOD], true))));
+  $("trace-table").replaceChildren(
+    win.fills.length ? table("Executions of our orders", [["Time", 1], ["Side", 1], ["Lots"], ["Price"], ["Mid before the trade"]], fills) : el("p", { class: "muted" }, "There were no trades in this window."),
+    table("Decisions every 5 seconds", [["Time", 1], ["New orders", 1], ["Model estimate for 10 s"], ["Position"], ["Profit at mid"]], plans));
+}
+
+select(0);
+drawStrips();
+}
+
+if (window.DEMO) start(window.DEMO);
+else {
+  $("missing").hidden = false;
+  document.querySelectorAll("nav, #controls, #now, main, .text, .keys, details").forEach(e => { e.hidden = true; });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+
+== Common.lean: код 0, 0,6 с
+
+== T1_Nonconvex.lean: код 0, 0,9 с
+  'Diplom.T1.f_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T1.example_table' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T1.convex_minorant_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T1.f_not_convex' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T1.affine_minorant_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T1.cut_family_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T1.affine_bound_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T1.restricted_example' depends on axioms: [propext, Classical.choice, Quot.sound] 
+
+== T2_Relax.lean: код 0, 0,9 с
+  'Diplom.T2.relax_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T2.relax_underestimates' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T2.relax_scenarios' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T2.relax_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T2.relax_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T2.example_numbers' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T2.example_no_queue' depends on axioms: [propext, Classical.choice, Quot.sound] 
+
+== T3_Penalty.lean: код 0, 3,3 с
+  'Diplom.T3.Phi_is_optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T3.penalty_keeps_queue' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T3.penalty_choice' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T3.corrected_cut_general' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T3.corrected_cut_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T3.cut_at_40' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T3.false_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T3.cut_at_40_slope' depends on axioms: [propext, Classical.choice, Quot.sound] 
+
+== T4_Layers.lean: код 0, 2,2 с
+  'Diplom.T4.one_layer' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T4.layers_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T4.layers_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T4.layers_error_where' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T4.layers_error_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T4.layers_any_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T4.layers_any_order_attained' depends on axioms: [propext, Classical.choice, Quot.sound] 
+
+== T5_SAA.lean: код 0, 1,0 с
+  'Diplom.T5.minOver_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T5.mean_min_le_min_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T5.saa_bias_equiprobable' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T5.saa_bias' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T5.saa_monotone' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T5.saa' depends on axioms: [propext, Classical.choice, Quot.sound]
+  'Diplom.T5.no_edge_market' depends on axioms: [propext, Classical.choice, Quot.sound] 
+
+ИТОГ: проверка пройдена, главных теорем: 37

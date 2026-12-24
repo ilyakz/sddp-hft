@@ -1,0 +1,6 @@
+Test Summary: | Pass  Total  Time
+engine        |   27     27  1.7s
+Test Summary:  | Pass  Total  Time
+предел цены РО |   15     15  0.3s
+Test Summary:           | Pass  Total  Time
+предел цены РО: перебор | 8001   8001  1.3s
