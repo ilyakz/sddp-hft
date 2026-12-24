@@ -131,6 +131,10 @@ The scripts use `systemd-run` to cap memory, so they expect Linux with systemd. 
 
 Comments in the code and most reports are in Russian.
 
+## Feedback
+
+Found a mistake, tried a similar idea or have a question? [Open an issue](https://github.com/ilyakz/sddp-hft/issues) or write to [iljakz@gmail.com](mailto:iljakz@gmail.com), in English or Russian. Corrections are especially welcome.
+
 ## Credits
 
 The original thesis was written in 2021 at Lomonosov Moscow State University under Prof. D. Yu. Golembiovsky. He has not reviewed this version, and all remaining errors are mine.
