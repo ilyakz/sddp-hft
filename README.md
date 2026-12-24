@@ -137,7 +137,7 @@ Found a mistake, tried a similar idea or have a question? [Open an issue](https:
 
 ## Credits
 
-This work grew out of research on high-frequency trading by Prof. D. Yu. Golembiovsky and V. S. Nimak at Lomonosov Moscow State University. The original thesis was written there in 2021 under Prof. Golembiovsky, and its order book model with queues is still the foundation of this version. I am grateful for that start. They have not reviewed the new version, and all remaining errors are mine.
+This work grew out of research on high-frequency trading by Prof. D. Yu. Golembiovsky and V. S. Nimak. The original thesis was written in 2021 at Lomonosov Moscow State University under Prof. Golembiovsky, and its order book model with queues is still the foundation of this version. I am grateful for that start. They have not reviewed the new version, and all remaining errors are mine.
 
 The program relies on [SDDP.jl](https://github.com/odow/SDDP.jl), [JuMP](https://jump.dev) and [HiGHS](https://highs.dev).
 
