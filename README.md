@@ -43,7 +43,7 @@ A limit order of size `V` is executed for `min(V, x)`, where `x` is the volume t
   <img src="docs/img/costs_en_light.svg" alt="Exact cost of one order against the 2021 model and a corrected cut">
 </picture>
 
-The blue line is the true cost of the order, and it is not convex. The 2021 model saw the orange line. On the right the order loses on average, yet the model promises a profit. On 100 synthetic problems the old linear program promised **307** on average and its decisions earned **44**.
+The blue line is the true cost of the order, and it is not convex. The thesis already said so in 2021, which is why the model was linearized. What went unnoticed is the right to refuse: the linearized model saw the orange line. On the right the order loses on average, yet the model promises a profit. On 100 synthetic problems the old linear program promised **307** on average and its decisions earned **44**.
 
 **The fix.** Under a small trader assumption, the share of each order that will be executed in each scenario is known before optimization. It enters the problem as an equality, and the model can no longer refuse. The proofs, the conditions and the error bound are in the [paper](paper/paper_en.pdf).
 
@@ -137,7 +137,7 @@ Found a mistake, tried a similar idea or have a question? [Open an issue](https:
 
 ## Credits
 
-The original thesis was written in 2021 at Lomonosov Moscow State University under Prof. D. Yu. Golembiovsky. He has not reviewed this version, and all remaining errors are mine.
+This work grew out of research on high-frequency trading by Prof. D. Yu. Golembiovsky and V. S. Nimak at Lomonosov Moscow State University. The original thesis was written there in 2021 under Prof. Golembiovsky, and its order book model with queues is still the foundation of this version. I am grateful for that start. They have not reviewed the new version, and all remaining errors are mine.
 
 The program relies on [SDDP.jl](https://github.com/odow/SDDP.jl), [JuMP](https://jump.dev) and [HiGHS](https://highs.dev).
 

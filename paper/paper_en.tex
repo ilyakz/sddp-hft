@@ -56,11 +56,11 @@ In a limit order book, each price level holds a queue of limit orders. An incomi
 
 The source of profit is the difference between the buying and the selling price. The source of risk is execution itself. A large market order executes a resting buy order and moves the price down at the same moment. Such a trade cannot be declined.
 
-The thesis \cite{Kis21} and the conference abstract \cite{Golemb} state this as a multistage stochastic program. The state is the cash account, the position and the volumes in the queues. The criterion of each stage is $(1-\lambda)\,\mathbb{E}+\lambda\,\avar_\beta$, where $\avar_\beta$ is the mean of the worst fraction $\beta$ of costs \cite{Rocf}. The proposed solution method was stochastic dual dynamic programming, SDDP \cite{Pereira,Shapiro}. It approximates the future cost functions by the upper envelope of affine functions, called cuts. Every cut must be a lower bound, so the future cost functions must be convex. Classical SDDP ensures this by solving a linear program (LP) at each stage. Hence the attempt to linearize order execution.
+This work continues the research on high-frequency trading by D.Yu.~Golembiovsky and V.S.~Nimak \cite{NimakORM}. The thesis \cite{Kis21} and the conference abstract \cite{Golemb} state the problem as a multistage stochastic program. The state is the cash account, the position and the volumes in the queues. The criterion of each stage is $(1-\lambda)\,\mathbb{E}+\lambda\,\avar_\beta$, where $\avar_\beta$ is the mean of the worst fraction $\beta$ of costs \cite{Rocf}. The proposed solution method was stochastic dual dynamic programming, SDDP \cite{Pereira,Shapiro}. It approximates the future cost functions by the upper envelope of affine functions, called cuts. Every cut must be a lower bound, so the future cost functions must be convex. Classical SDDP ensures this by solving a linear program (LP) at each stage. Hence the attempt to linearize order execution.
 
 \section{The error}\label{sec:err}
 
-\paragraph{The exact model is nonconvex.} Take one own order of size $v\leq\bar V$. In scenario $s$, with probability $p_s$, a volume $x_s$ of market orders reaches it. We call $x_s$ the \textit{room} of the order. The cost per executed unit, including closing the position, is $q_s$: the trade is profitable if $q_s<0$ and losing if $q_s>0$. The executed volume is $\min(v,x_s)$, and the expected cost is
+\paragraph{The exact model is nonconvex.} The 2021 thesis already noted this, which is why the model was linearized. Let us see where the nonconvexity comes from and how large it is. Take one own order of size $v\leq\bar V$. In scenario $s$, with probability $p_s$, a volume $x_s$ of market orders reaches it. We call $x_s$ the \textit{room} of the order. The cost per executed unit, including closing the position, is $q_s$: the trade is profitable if $q_s<0$ and losing if $q_s>0$. The executed volume is $\min(v,x_s)$, and the expected cost is
 \begin{equation}\label{eq:f}
 f(v)=\sum_s p_s q_s\min(v,x_s).
 \end{equation}
@@ -325,6 +325,8 @@ Most of the errors did not stop the program; they produced a plausible answer. T
 \setlength{\itemsep}{0pt}\setlength{\parskip}{1pt}
 
 \bibitem{Golemb} Golembiovsky D.Yu., Kisselyov I.S. An SDDP algorithm for high-frequency trading. In: Lomonosov Readings, Faculty of Computational Mathematics and Cybernetics, Lomonosov Moscow State University: abstracts. Moscow, 2021. P.~57. (In Russian.)
+
+\bibitem{NimakORM} Nimak V.S., Golembiovsky D.Yu. Modeling of exchange order flows. In: IX Moscow International Conference on Operations Research (ORM2018), Moscow, 22--27 October 2018: proceedings. Moscow: MAKS Press, 2018. Vol.~1. P.~199--204.
 
 \bibitem{Kis21} Kisselyov I.S. Stochastic dual dynamic programming in high-frequency trading problems: master's thesis. Lomonosov Moscow State University, Faculty of Computational Mathematics and Cybernetics, 2021. (In Russian.)
 
