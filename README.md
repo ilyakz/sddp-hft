@@ -139,4 +139,4 @@ The program relies on [SDDP.jl](https://github.com/odow/SDDP.jl), [JuMP](https:/
 
 Thanks to [Anthropic](https://www.anthropic.com) and [Claude Code](https://claude.com/claude-code) with the Claude Opus 5.6 model, which helped me finish this old project: find the error, build the program, check the proofs and reach these conclusions.
 
-**This is research, not investment advice and not a trading bot.** The code is under the [MIT license](LICENSE); the paper and the thesis are under [CC BY 4.0](LICENSE-TEXT.md). To cite, use [`CITATION.cff`](CITATION.cff).
+**This is research, not investment advice and not a trading bot.** The code is under the [MIT license](LICENSE); the paper and the thesis are under [CC BY 4.0](TEXTS-CC-BY.md). To cite, use [`CITATION.cff`](CITATION.cff).
