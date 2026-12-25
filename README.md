@@ -33,6 +33,7 @@ I always wanted to finish that project. Five years later I came back to see how 
 | Is there a correct linear model? | **Yes,** if the executed fraction is computed before optimization |
 | Does the correct model make money? | **No.** It lost on all three days I tested, two of them untouched before |
 | Does SDDP help with a portfolio over weeks or months? | **I found no benefit** over simple rules |
+| Does it help to execute one large order? | **It beats market orders but loses to a simple rule.** The rule costs $30 per $100,000, the model $31, market orders $57 |
 
 ## The trap
 
@@ -83,6 +84,24 @@ SDDP makes more sense when decisions are linked over time, so I also tried weeks
 
 For the simple portfolio problem there is a reason: without costs, with independent periods and a homogeneous goal, the multi-step problem reduces exactly to a one-step problem. The proof is in chapter 7 of the thesis. Details are in [`portfolio/`](portfolio/README.md).
 
+## Executing one large order
+
+Here you have to trade anyway, so no forecast is needed. The task was to buy or sell 100,000 dollars of BTCUSD on Bybit within 15 minutes. The hypotheses were written in advance and tested on five days not used before.
+
+| Method | Cost per 100,000 dollars |
+|---|---:|
+| **Remainder split equally over the five nearest prices** | **$30** |
+| The model with a value function | $31 |
+| Whole remainder at the best price | $34 |
+| The model without a value function | $44 |
+| Equal market orders, one a minute | $57 |
+
+- **The simple rule wins.** The model is worse on all five days. The gap is small, 0.13 basis points [0.10; 0.17], but it is not chance.
+- **The main idea of SDDP works.** A function that prices the unfinished remainder cuts the model's cost from 44 to 31 dollars.
+- **All of the saving is the fee:** 0.020% for limit orders against 0.055% for market orders.
+
+The market in this calculation does not react to the order, so real costs of limit orders may be higher. Details are in [`execution/`](execution/README.md).
+
 ## What this does not prove
 
 - **Not that profit is impossible.** It shows that this model with these scenarios loses. A good forecast for the next few seconds would change the picture.
@@ -90,13 +109,13 @@ For the simple portfolio problem there is a reason: without costs, with independ
 - **A simulator is not an exchange.** The market does not react to my orders and there is no network delay. Both help the strategy, so reality would probably be worse.
 - **The error bound does not cover real data in full.** Real market orders have limit prices, and the theorem does not.
 
-What may still be worth trying is the execution of one large order. You have to trade anyway, so no forecast is needed, and the queue model is already here.
+Two things I have not tried: a value function that knows the place in the queue, and small real orders, which would show how the market reacts.
 
 ## How it was checked
 
 - **Two simulators.** The execution simulator was written twice, in Julia and in Python, with different data structures. The comparison exposed a serious bug in the first one. After the fix, 4608 runs out of 4608 agree trade by trade.
 - **Lean 4.** Five statements are formally verified, some of them on the worked example or in a special case. [`lean/README.md`](lean/README.md) says exactly what is covered and what is not.
-- **A plan written in advance.** Hypotheses for the two BTCUSD days were recorded before any profit was computed on them. The plan, its later deviations and its checksums are in the repository, in Russian.
+- **Plans written in advance.** Hypotheses for the two BTCUSD days were recorded before any profit was computed on them. The plan, its later deviations and its checksums are in the repository, in Russian. The execution test has its own [plan](execution/PLAN.ru.md).
 - **Three ways to solve.** Small problems were solved by hand, as one linear program and by [SDDP.jl](https://github.com/odow/SDDP.jl).
 
 ## Run it yourself
@@ -109,6 +128,7 @@ cd code
 ./run_tests.sh engine theory
 LEAN=/path/to/lean ../lean/check.sh              # needs Lean 4.37.1
 ./jl.sh exp_example.jl one                      # the synthetic example
+./jl.sh ../execution/code/test_exec.jl          # execution of a large order
 ```
 
 The scripts use `systemd-run` to cap memory, so they expect Linux with systemd. Exchange records and prices are not included because I have no right to redistribute them. [`data/README.md`](data/README.md) lists what is needed and where it comes from. With the data in place, `./run_tests.sh` runs all 13 checks.
@@ -127,6 +147,7 @@ The scripts use `systemd-run` to cap memory, so they expect Linux with systemd. 
 | [`lean/`](lean) | formal proofs |
 | [`docs/`](docs), [`demo/`](demo) | the replay page and the scripts that build it |
 | [`results/`](results) | summaries of all calculations and test logs |
+| [`execution/`](execution/README.md) | execution of one large order: plan, code and results |
 | [`lowfreq/`](lowfreq), [`lowfreq2026/`](lowfreq2026), [`trend2026/`](trend2026), [`portfolio/`](portfolio) | tests over weeks and months |
 
 Comments in the code and most reports are in Russian.
