@@ -5,7 +5,7 @@
 **Can stochastic dual dynamic programming earn on an order book? A 2021 thesis, finished five years later: the error, the fix, the tests and an honest answer.**
 
 [![Watch the model trade](https://img.shields.io/badge/%E2%96%B6_Watch_it_trade-eb6834?style=for-the-badge)](https://ilyakz.github.io/sddp-hft/)
-[![Paper](https://img.shields.io/badge/paper-9_pages-257de0?style=for-the-badge)](paper/paper_en.pdf)
+[![Paper](https://img.shields.io/badge/paper-12_pages-257de0?style=for-the-badge)](paper/paper_en.pdf)
 [![Thesis](https://img.shields.io/badge/thesis-91_pages,_in_Russian-6a4ce2?style=for-the-badge)](thesis/diplom.pdf)
 
 ![Result: negative](https://img.shields.io/badge/result-negative-ec4647)
@@ -30,9 +30,11 @@ I always wanted to finish that project. Five years later I came back to see how 
 |---|---|
 | Can limit order execution be written as `F ≤ V`, `F ≤ x`? | **No.** The model gets the right to refuse losing trades. A real order has no such right |
 | Do queue penalties or "corrected" cuts fix it? | **No.** The cuts can rise above the true cost, so the lower bound is no longer a bound |
-| Is there a correct linear model? | **Yes,** if the executed fraction is computed before optimization |
+| Is there a linear repair? | **Yes.** One extra row per scenario, `F ≥ V·x/X`. It is exact when losing trades are filled completely |
+| Does this error matter on real prices? | **It depends on the terms.** On crypto order books the faulty model was worse in all 234 tests. On the reserve market it costs from nothing to 9% of profit |
 | Does the correct model make money? | **No.** It lost on all three days I tested, two of them untouched before |
 | Does SDDP help with a portfolio over weeks or months? | **I found no benefit** over simple rules |
+| Does planning many steps ahead ever win? | **Yes, in electricity storage.** With 40 hours of storage it beat simple rules by 8.7% in every one of 14 years. With 10 hours it did not |
 | Does it help to execute one large order? | **It beats market orders but loses to a simple rule.** The rule costs $30 per $100,000, the model $31, market orders $57 |
 
 ## The trap
@@ -44,9 +46,36 @@ A limit order of size `V` is executed for `min(V, x)`, where `x` is the volume t
   <img src="docs/img/costs_en_light.svg" alt="Exact cost of one order against the 2021 model and a corrected cut">
 </picture>
 
-The blue line is the true cost of the order, and it is not convex. The thesis already said so in 2021, which is why the model was linearized. What went unnoticed is the right to refuse: the linearized model saw the orange line. On the right the order loses on average, yet the model promises a profit. On 100 synthetic problems the old linear program promised **307** on average and its decisions earned **44**.
+The blue line is the true cost of the order, and it is not convex. The thesis already said so in 2021, which is why the model was linearized. What went unnoticed is the right to refuse: the linearized model saw the orange line. On the right the order loses on average, yet the model promises a profit.
 
-**The fix.** Under a small trader assumption, the share of each order that will be executed in each scenario is known before optimization. It enters the problem as an equality, and the model can no longer refuse. The proofs, the conditions and the error bound are in the [paper](paper/paper_en.pdf).
+**When it hurts.** If the price does not move against the executed order, the model mostly promises too much and still chooses reasonable orders. If it does, the decisions fall apart. Average profit on 200 synthetic problems:
+
+| Model | No adverse price move | Strong adverse price move |
+|---|---:|---:|
+| `F ≤ V`, `F ≤ x`: promised | 180 | 166 |
+| `F ≤ V`, `F ≤ x`: actual | 74 | **−129** |
+| The same with one extra row | 75 | 22 |
+| Layers at the breakpoints | 76 | 25 |
+
+**The fix.** Add `F ≥ V·x/X`, where `X` is the largest possible demand: if half of the largest demand arrives, at least half of the order must be executed. The row can err only on partial fills, and the [paper](paper/paper_en.pdf) bounds the error. A tighter version splits the order into layers.
+
+**Check before you trade.** Replay the decision on the same scenarios with forced execution. On the order books below this difference matched the actual harm on average.
+
+**The effect was known before.** Akersveen and Graabak described it in a [2018 thesis](https://nva.sikt.no/registration/0198ef891585-04a74ce3-0b5e-4414-9942-ae488f6097f2) on electricity trading, and traffic models have a similar defect called holding back. What I did not find elsewhere is when it spoils decisions, the guarantee for the row and a measurement of the harm.
+
+**A correction.** The [first version of the paper](paper/first-version) recommended a single layer and blamed the right to refuse for the bad decisions of the 2021 model. Neither was accurate: a single layer earns less, and most of the damage came from the penalty for breaking the queue.
+
+## The trap on real prices
+
+| Market | Loss caused by the right to refuse |
+|---|---|
+| Five crypto contracts, 48 dates | worse than one row in all 234 tests; it promised +8.7 and got −9.0 basis points a minute |
+| Reserve in Denmark, 14 years, calls paid at last year's price | 3.8% of profit [0.9; 6.8], up to 19% in one year |
+| The same, market price, a shortfall is free | none |
+| The same, market price, a surcharge of about €100 per missing MWh | 8.7% [4.2; 13.3] |
+| Real weekly contracts in Germany, the supplier sets the price | 0.2% [−0.4; 0.8] |
+
+One row removes almost all of the loss. On the order books it does so by almost ceasing to trade, so it makes no profit there. The Danish storage plant and its contract are hypothetical; the prices and calls are real. All calculations are in [`refusal/`](refusal/README.md).
 
 ## Does it earn?
 
@@ -114,8 +143,9 @@ Two things I have not tried: a value function that knows the place in the queue,
 ## How it was checked
 
 - **Two simulators.** The execution simulator was written twice, in Julia and in Python, with different data structures. The comparison exposed a serious bug in the first one. After the fix, 4608 runs out of 4608 agree trade by trade.
-- **Lean 4.** Five statements are formally verified, some of them on the worked example or in a special case. [`lean/README.md`](lean/README.md) says exactly what is covered and what is not.
-- **Plans written in advance.** Hypotheses for the two BTCUSD days were recorded before any profit was computed on them. The plan, its later deviations and its checksums are in the repository, in Russian. The execution test has its own [plan](execution/PLAN.ru.md).
+- **Lean 4.** Five statements of the thesis and part of the paper are formally verified, some of them on the worked example or in a special case. [`lean/README.md`](lean/README.md) says exactly what is covered and what is not.
+- **Plans written in advance.** Hypotheses for the two BTCUSD days were recorded before any profit was computed on them. The plan, its later deviations and its checksums are in the repository, in Russian. The [execution test](execution/PLAN.ru.md) and every test in [`refusal/`](refusal/README.md) have their own plans.
+- **Independent review.** The paper was checked by a separate AI reviewer that wrote its own programs. It found real errors, they were corrected, and the reports say which.
 - **Three ways to solve.** Small problems were solved by hand, as one linear program and by [SDDP.jl](https://github.com/odow/SDDP.jl).
 
 ## Run it yourself
@@ -129,6 +159,7 @@ cd code
 LEAN=/path/to/lean ../lean/check.sh              # needs Lean 4.37.1
 ./jl.sh exp_example.jl one                      # the synthetic example
 ./jl.sh ../execution/code/test_exec.jl          # execution of a large order
+./jl.sh ../refusal/synthetic/test_breaks.jl     # layers at the breakpoints
 ```
 
 The scripts use `systemd-run` to cap memory, so they expect Linux with systemd. Exchange records and prices are not included because I have no right to redistribute them. [`data/README.md`](data/README.md) lists what is needed and where it comes from. With the data in place, `./run_tests.sh` runs all 13 checks.
@@ -141,7 +172,8 @@ The scripts use `systemd-run` to cap memory, so they expect Linux with systemd. 
 
 | Folder | Contents |
 |---|---|
-| [`paper/`](paper) | the short paper about the error and the fix, in English and Russian |
+| [`paper/`](paper) | the paper about the right to refuse, in English and Russian; [`first-version/`](paper/first-version) keeps the earlier one |
+| [`refusal/`](refusal/README.md) | all calculations for the paper: synthetic problems, order books, reserve markets, forecasts, share offerings |
 | [`thesis/`](thesis) | the corrected and extended thesis, in Russian |
 | [`code/`](code) | the order book, the scenario tree, the linear model, the simulator and the experiments |
 | [`lean/`](lean) | formal proofs |

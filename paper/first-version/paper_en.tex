@@ -1,0 +1,355 @@
+% English version of paper_ru.tex. Build: pdflatex paper_en.tex (twice).
+% Sources of all numbers are listed in the comments of paper_ru.tex.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,left=2.3cm,right=2.3cm,top=1.9cm,bottom=1.9cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{indentfirst}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepackage[hidelinks,unicode]{hyperref}
+
+\setlist{itemsep=2pt,parsep=0pt,topsep=4pt}
+\emergencystretch=2em
+\frenchspacing
+
+\makeatletter
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{1.6ex \@plus .5ex \@minus .2ex}{-.8em}{\normalfont\normalsize\bfseries}}
+\makeatother
+
+\newtheorem{statement}{Proposition}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\avar}{\mathrm{AV@R}}
+
+\definecolor{serA}{HTML}{257DE0}
+\definecolor{serB}{HTML}{F47230}
+\definecolor{serC}{HTML}{00B894}
+\definecolor{inkB}{HTML}{666666}
+
+\hypersetup{pdftitle={Linearizing limit order execution in SDDP: an error and its correction},pdfauthor={Ilya Kisselyov}}
+
+\begin{document}
+\begin{center}
+{\Large\bfseries Linearizing limit order execution in SDDP:\\ an error and its correction\par}
+\medskip
+{\large Ilya Kisselyov\par}
+\smallskip
+December 2026
+\end{center}
+
+\begin{abstract}
+\noindent
+The author's 2021 thesis applied stochastic dual dynamic programming (SDDP) to the placement of limit orders. The executed volume $\min(V,x)$ was replaced by two inequalities, $F\leq V$ and $F\leq x$. Such a model can decline a losing trade; a real limit order cannot. On synthetic examples with a small penalty for breaking queue priority, the model promises an average profit of $307$, while an exact calculation for the same decisions gives $44$. We show why queue penalties and the correction of cuts do not repair the error. We propose a replacement: the executed fraction is computed before optimization and enters the problem as an equality. We give conditions under which this is exact, and an error bound. For moderate limits on order size the new formulation is better on average than the old one; for the largest limit its advantage over the full old algorithm is not established for every way of running the comparison. We also describe the programming errors that hid the problem, and a simulator error found by an independent second implementation. On records of three trading days the corrected model made no profit.
+\end{abstract}
+
+\section{The problem}
+
+In a limit order book, each price level holds a queue of limit orders. An incoming market order executes them in sequence: best prices first, and earlier orders first within a price. At the start of each short period a trader chooses at which prices and in what size to post limit orders, which orders to cancel, and whether to send a market order. Random external orders then arrive. At the end of the horizon the position is closed at market. The goal is to minimize cost, that is, profit with the opposite sign.
+
+The source of profit is the difference between the buying and the selling price. The source of risk is execution itself. A large market order executes a resting buy order and moves the price down at the same moment. Such a trade cannot be declined.
+
+This work continues the research on high-frequency trading by D.Yu.~Golembiovsky and V.S.~Nimak \cite{NimakORM}. The thesis \cite{Kis21} and the conference abstract \cite{Golemb} state the problem as a multistage stochastic program. The state is the cash account, the position and the volumes in the queues. The criterion of each stage is $(1-\lambda)\,\mathbb{E}+\lambda\,\avar_\beta$, where $\avar_\beta$ is the mean of the worst fraction $\beta$ of costs \cite{Rocf}. The proposed solution method was stochastic dual dynamic programming, SDDP \cite{Pereira,Shapiro}. It approximates the future cost functions by the upper envelope of affine functions, called cuts. Every cut must be a lower bound, so the future cost functions must be convex. Classical SDDP ensures this by solving a linear program (LP) at each stage. Hence the attempt to linearize order execution.
+
+\section{The error}\label{sec:err}
+
+\paragraph{The exact model is nonconvex.} The 2021 thesis already noted this, which is why the model was linearized. Let us see where the nonconvexity comes from and how large it is. Take one own order of size $v\leq\bar V$. In scenario $s$, with probability $p_s$, a volume $x_s$ of market orders reaches it. We call $x_s$ the \textit{room} of the order. The cost per executed unit, including closing the position, is $q_s$: the trade is profitable if $q_s<0$ and losing if $q_s>0$. The executed volume is $\min(v,x_s)$, and the expected cost is
+\begin{equation}\label{eq:f}
+f(v)=\sum_s p_s q_s\min(v,x_s).
+\end{equation}
+At $x_s$ the slope of $f$ changes by $-p_sq_s$. Suppose the trade is losing, $0<x_s<\bar V$, and it is not offset by a profitable trade in another scenario with the same room. Then the slope decreases and the function is no longer convex.
+
+\paragraph{Example.} A buy order of size at most $\bar V=50$ rests at price $99$; the fee is $0.5$ per unit in each trade. With probability $p$, $40$ units reach it and the price then rises: each unit can be sold at $101$, a profit of $1$. With probability $1-p$, $10$ units reach it and the price falls to $97$, a loss of $3$. Then
+\begin{equation}\label{eq:ex}
+f_p(v)=-p\min(v,40)+3(1-p)\min(v,10).
+\end{equation}
+For $p=\frac12$ we get $f(0)=0$, $f(10)=10$, $f(40)=-5$ (Fig.~\ref{fig:f}, left). The best decision is $v=40$. Any convex lower bound at the point $10$ is at most $\frac34f(0)+\frac14f(40)=-1.25$, whereas the true cost there is $10$. No set of valid cuts can close this gap. For $p=\frac14$ the trade loses on average, and it is better not to post the order.
+
+\begin{figure}[!ht]
+\centering
+\pgfplotsset{exstyle/.style={
+  width=8.3cm,height=5.1cm,xmin=0,xmax=50,xtick={0,10,20,30,40,50},
+  axis lines=left,axis line style={inkB,-},tick style={inkB},tick align=outside,
+  ymajorgrids,grid style={black!10},
+  tick label style={font=\footnotesize},title style={font=\small},
+  xlabel={order size $v$},xlabel style={font=\small},
+  extra y ticks={0},extra y tick labels={},extra y tick style={grid style={black!45}},
+  every axis plot/.append style={line width=1.2pt},clip=false}}
+\begin{tikzpicture}
+\begin{axis}[exstyle,title={$p=1/2$},ymin=-22,ymax=23,ytick={-20,-10,0,10,20}]
+\addplot[inkB,densely dotted] coordinates {(0,0)(40,-5)(50,-5)};
+\addplot[serB,dashed] coordinates {(0,0)(40,-20)(50,-20)};
+\addplot[serA] coordinates {(0,0)(10,10)(40,-5)(50,-5)};
+\node[font=\footnotesize,fill=white,inner sep=1.5pt,anchor=west] at (axis cs:12,14) {exact cost $f$};
+\node[font=\footnotesize,fill=white,inner sep=1.5pt,anchor=north east] at (axis cs:26.5,-13.4) {relaxation $g$};
+\node[font=\footnotesize,fill=white,inner sep=1.5pt,anchor=south] at (axis cs:44,-3.6) {envelope};
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[exstyle,title={$p=1/4$},ymin=-22,ymax=23,ytick={-20,-10,0,10,20}]
+\addplot[serC,dash dot] coordinates {(0,20)(16,-12)};
+\addplot[serB,dashed] coordinates {(0,0)(40,-10)(50,-10)};
+\addplot[serA] coordinates {(0,0)(10,20)(40,12.5)(50,12.5)};
+\addplot[only marks,mark=*,mark size=2pt,serC] coordinates {(5,10)};
+\node[font=\footnotesize,fill=white,inner sep=1.5pt,anchor=west] at (axis cs:20,20) {exact cost $f$};
+\node[font=\footnotesize,fill=white,inner sep=1.5pt,anchor=west] at (axis cs:28,-3.6) {relaxation $g$};
+\node[font=\footnotesize,fill=white,inner sep=1.5pt,anchor=north] at (axis cs:17.5,-12.2) {corrected cut};
+\end{axis}
+\end{tikzpicture}
+\caption{Costs in example (\ref{eq:ex}). Left: the exact function, its largest convex lower bound (envelope) and the relaxed model. Right: the corrected cut built at $v^*=5$ lies above the true cost for small $v$.}
+\label{fig:f}
+\end{figure}
+
+\paragraph{What was done in 2021.} The equality $F=\min(v,x)$ was replaced by the inequalities $F\leq v$, $F\leq x$. This looks like a standard device, but it is valid only if the model benefits from increasing $F$. When $q_s>0$ it benefits from $F=0$. If queue priority is respected, the relaxed cost is
+\begin{equation}\label{eq:g}
+g(v)=\sum_s p_s\min(q_s,0)\min(v,x_s),\qquad f(v)-g(v)=\sum_s p_s\max(q_s,0)\min(v,x_s).
+\end{equation}
+The model learns the scenario and then declines the losing trade. An obligation has become an option, and the difference (\ref{eq:g}) is the price of that option. In the example with $p=\frac14$ the model promises a profit of $10$ and posts at least $40$ units. The true result is a loss of $12.5$. The model does not see the main risk of anyone who holds limit orders.
+
+\paragraph{Why penalties and the correction of cuts did not help.} The relaxed model also breaks queue priority; in the example with $p=\frac14$ it then promises $11.25$. For this reason a sum $\sum HF$ was added to the cost, with coefficients $H$ increasing from the front of the queue to the back. The penalty was then subtracted from the constant term of each cut, while the slope was left unchanged.
+
+Number the orders by queue position, $r=1,2,\dots$, with volumes $V_r$. The own order is one of them; its volume is $v$ and its trade in scenario $s$ is $F_s$. A market order of size $R_s$ is executed in full. For a given $v$ the penalized problem is
+\begin{equation}\label{eq:pen}
+\Phi(v)=\min\Big\{\sum_sp_s\Big(\sum_rH_rF_{r,s}+q_sF_s\Big):\ \sum_rF_{r,s}=R_s,\ \ 0\leq F_{r,s}\leq V_r\Big\}.
+\end{equation}
+Let $h$ be the smallest difference $H_{r+1}-H_r$.
+
+\begin{statement}\label{st:pen}
+Let $h>\max_s|q_s|$, $\max_sx_s\leq\bar V$, and let there be enough external orders to execute each market order in full. Then queue priority holds and $F_s=\min(v,x_s)$, but for $v<\max_sx_s$ the function $\Phi$ is strictly decreasing whatever the values $q_s$. The corrected cut $\hat f(v)=f(v^*)+\pi(v-v^*)$, $\pi\in\partial\Phi(v^*)$, $0<v^*<\bar V$, satisfies $\hat f(v)\geq f(v^*)$ for all $v\leq v^*$.
+\end{statement}
+\begin{proof}
+The total traded volume is fixed, so orders are filled in increasing order of their coefficients. Adding $q_s$ to one of them changes it by less than $h$ in absolute value and does not alter the order. Increase $v$ by a small $\varepsilon$. Where $x_s>v$, the own order displaces $\varepsilon$ units of a trade whose penalty is larger by at least $h$. The change of cost in that scenario is at most $\varepsilon(q_s-h)<0$. The function $\Phi$ is convex as the value of an LP and is nonincreasing, so $\pi\leq0$ and $\pi(v-v^*)\geq0$ for $v\leq v^*$.
+\end{proof}
+
+A large penalty restores the queue but rewards any execution, even a losing one. A small penalty returns the right to decline. The correction of cuts does not help: if the true cost at some $v<v^*$ is below $f(v^*)$, the cut lies above it. In the example with $p=\frac14$, $h=4$, the cut built at $v^*=5$ equals $20$ at zero, where the true cost is zero (Fig.~\ref{fig:f}, right). The method reports a ``lower bound'' of $12.5$, although a decision with cost $0$ is feasible. A stopping rule based on the lower bound loses its meaning.
+
+\section{The correction}\label{sec:fix}
+
+\paragraph{Rooms in advance.} The scenario tree of the external order flow is built before optimization. Own orders are replaced in it by zero-volume markers. One pass over the tree gives, for every possible order and every node, the accumulated room $X$: how many units of market orders have reached its place in the queue. This number does not depend on the decision under the \textit{small trader assumption}: the external flow does not react to own orders, and own orders do not change how market orders pass through the queue.
+
+\paragraph{Forced execution by layers.} The function $\min(V,X)$ is nonlinear in $V$, so the order is split into $J$ layers of width $\Delta=\bar V/J$: $V=\sum_jv^j$, $0\leq v^j\leq\Delta$. Execution is given by the equality
+\begin{equation}\label{eq:layers}
+\hat F=\sum_{j=1}^{J}\kappa_j(X)\,v^j,\qquad
+\kappa_j(X)=\min\Big(1,\max\Big(0,\frac{X-(j-1)\Delta}{\Delta}\Big)\Big).
+\end{equation}
+The fractions $\kappa_j$ are known before optimization. The constraint is linear, and the model cannot decline a trade. If an order rests for several periods, then over the period from node $m$ to its successor $n$, a node of the next period, the fraction $\rho=(\kappa_j(X_n)-\kappa_j(X_m))/(1-\kappa_j(X_m))$ of the remainder of the layer is executed. If $\kappa_j(X_m)=1$, nothing remains and $\rho=0$.
+
+\begin{statement}\label{st:layers}
+Let the layers be filled in order: $v^{j+1}>0$ only if $v^j=\Delta$. If $V$ is a multiple of $\Delta$, then $\hat F=\min(V,X)$. For any $V$, $0\leq\min(V,X)-\hat F\leq\Delta/4$.
+\end{statement}
+\begin{proof}
+The quantity $\kappa_j\Delta$ is the length of the intersection of $[0,X]$ with layer $j$. For $V=q\Delta$ the sum over the first $q$ layers equals $\min(V,X)$. Now let $V=(q+\theta)\Delta$, $0<\theta<1$. If $X$ lies outside layer $q+1$, there is no error. For $X=(q+\xi)\Delta$, $0<\xi<1$, the error equals $\Delta(\min(\theta,\xi)-\theta\xi)=\Delta\min(\theta,\xi)(1-\max(\theta,\xi))\leq\Delta/4$.
+\end{proof}
+
+\paragraph{Insufficient depth.} Own market orders and the closing of the position are executed against the external orders of the book with markers. If these are not enough, a fee $\mu$ per unit is charged for the unexecuted part of an order, and the rest of the position is closed at a price $G$ worse than the extreme price. The equalities are therefore always feasible. We need $G\geq c$ and $\mu\geq\Gamma=C^L-C^1+G+c$, where $c$ is the fee and $C^1$ and $C^L$ are the lowest and the highest price. With a small $\mu$ the model can send a market order and abandon it in an unfavourable scenario, which brings back the original error.
+
+\paragraph{What is now proved.} Full proofs are given in the corrected thesis \cite{Kis26}.
+\begin{itemize}
+\item The problem on the whole tree is a single LP. With the fees above it always has a solution, and the future cost functions are convex.
+\item Cuts are valid without penalties or corrections, and the lower bound does bound the optimum from below. With the simplex method and a full pass over the tree in each iteration, the decomposition finds the optimum in finitely many steps. This is a known property of nested decomposition \cite{Birge}. In Section~\ref{sec:num} each iteration visited one path of the tree, so agreement with the LP was checked there numerically.
+\item Under the small trader assumption the cost of a given plan is computed exactly if the volumes are multiples of $\Delta$ and the layers are filled in order and cancelled whole, from the top. For arbitrary volumes, if the layers are filled in order and orders are cancelled only as a whole, the error is at most $\frac{\Delta}{4}\Gamma N$. Here $N$ is the largest number of own orders on one path of the tree. The number $\Gamma$ bounds the change of the final cost caused by one extra executed unit, including the trade price and the closing of the position. If the order of the layers is broken, the execution error of one order can reach $\bar V/2$.
+\item Let the external flow be given, let market orders have no limit price, let external limit orders always join the queue, let there be no own market orders, and let the order not be modified. Then the error of its execution computed from rooms is at most the own volume executed ahead of it. For a single order the calculation is exact. Real data do have limit prices (Section~\ref{sec:sim}), and for them this bound is not proved.
+\end{itemize}
+
+\paragraph{What is not proved.}
+\begin{itemize}
+\item A real market may react to an order. The small trader assumption ignores this, and the error cannot be estimated from a record of trades.
+\item The nonconvexity has not disappeared. The linear model does not have to fill the layers in order. In the example with $p=\frac12$ and $\Delta=10$ it takes layers $2$--$4$ without the first one and promises a profit of $15$ when the best possible is $5$. An exact solution with several layers needs binary variables and other methods \cite{SDDiP}. With one layer, $\Delta=\bar V$, the question of order does not arise, which is why one layer is our default.
+\item One layer is coarse. The execution error of an order is bounded only by $\bar V/4$: for $\bar V=400$ this is $100$ units. In both cases of the example one layer makes the right choice, but this is not a general property. It either posts an order in full or not at all, and may miss an interior optimum. Let $\bar V=50$ and let two equally likely scenarios have $x=10$, $q=-1$ and $x=40$, $q=\frac12$. The best choice is to post $10$ units, at a cost of $-2.5$. In the model the average cost per unit is $0.1$, and no order is posted.
+\item Strictly speaking this is not SDDP but nested decomposition: executed fractions depend on the history of the queue, and cuts cannot be shared between nodes of the same period.
+\item None of this says anything about profit in a real market.
+\end{itemize}
+
+\section{Programming errors that hid the problem}\label{sec:code}
+
+The 2021 program never reached the point where the modelling error would have become visible. In its last version the lower bound stayed at the preset limit $-10^{11}$, and own orders were never executed. Some runs were interrupted: in the log of all versions, $82$ runs out of $327$ have no completion record. The main errors are listed in Table~\ref{tab:code}, but there were others. For example, short positions were forbidden, external limit orders and cancellations did not enter the calculation, and there was nothing to close the position with at the last stage. The first three rows of the table and the solver failure were verified by running the original program and its variants; the causes of the remaining failures were not investigated. The fourth and fifth rows were established from the program text and the documentation of SDDP.jl \cite{SDDPjl}.
+
+\begin{table}[!ht]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}L{5.1cm}L{5.3cm}L{4.9cm}@{}}
+\toprule
+Error & How it showed & How it was fixed\\
+\midrule
+The sum $\sum HF$ entered the objective as a reward and included the column of new own orders. This column is absent from the pass of a market order, so its volume was unbounded. Its trades did not enter the cash account or the position. &
+The model was rewarded for an infinite order. The bound stayed exactly at the preset limit $-10^{11}$. Without the extra column it is $-165\,000$. &
+There are no queue penalties. The size of every order is bounded by $\bar V$.\\\addlinespace[3pt]
+The cash account was subtracted in the objective at each of the $11$ stages. &
+A bound of $-165\,000$ instead of $-15\,000$. &
+Cash is counted once.\\\addlinespace[3pt]
+A new order was written into one column of the queue, while trades were counted in others, which were always empty. &
+Own limit orders produced neither trades nor profit. &
+Orders posted in the same period form a batch with its own index. Trades are counted over all batches.\\\addlinespace[3pt]
+Own orders were chosen when the external orders of the period were already known. &
+The decision took into account orders that arrived during the computation, so it was treated as instantaneous. &
+The decision is made before the external orders and takes effect at the end of the period.\\\addlinespace[3pt]
+The parameter \texttt{lambda} in SDDP.jl is the weight of the mean, while in the thesis $\lambda$ is the weight of $\avar$. Stages $2$--$9$ used \texttt{EAVaR(lambda=0.01, beta=0.01)}. &
+The worst $1\,\%$ of outcomes received $99\,\%$ of the weight. If a node has at most one hundred equally likely successors, this is the single worst node. &
+$\texttt{lambda}=1-\lambda$, $\texttt{beta}=\beta$. Checked on an example computed by hand.\\\addlinespace[3pt]
+The GLPK solver on a problem with numbers up to $10^{11}$. &
+Subproblems were declared infeasible. For the two subproblems we checked, HiGHS found an optimum. &
+The HiGHS solver \cite{HiGHS}. In the synthetic examples the initial cost bound is $-10^5$.\\
+\bottomrule
+\end{tabular}
+\caption{Main errors of the 2021 program.}
+\label{tab:code}
+\end{table}
+
+Correcting the program does not correct the model. The old penalized LP, rewritten without these errors, gives worse decisions on average already for a single period (Section~\ref{sec:num}).
+
+\section{An error in the testing}\label{sec:sim}
+
+To evaluate decisions on records of real trading one needs an execution simulator. Its first version contained an error. In the data a market order has a limit price. If there is not enough volume within it, the remainder joins the book. The program instead pushed the whole order deep into the book, where it executed own orders that it had never actually reached.
+
+\paragraph{How it was found.} The simulator was written a second time, in another language and with a different design: there is no common queue, and for each own order only the volume ahead of it is stored. Both versions ran \textit{ladders}, simple strategies that hold orders at several prices on each side. One run is one ladder in one five-minute window. We compared profit, volume, position and every trade.
+
+The queue position of a cancelled order is unknown, so there are two cancellation modes: volume is removed from the back of the queue, or proportionally from the whole queue. In the first comparison $114$ runs out of $672$ agreed in the first mode and $63$ out of $672$ in the second. Differences in the interpretation of the rules were switched off one at a time. When the limit price was disabled in the second version, $645$ and $430$ runs agreed. The remaining differences came from rules missing in the specification and from small rounding errors. The rules were reconciled, the errors fixed, and on a larger set all $4608$ runs out of $4608$ agreed in both modes.
+
+This check has limits. Own market orders and the model itself were not part of it. It does not confirm the assumptions shared by both versions: all visible volume stands ahead of an own order, and the market does not react to it.
+
+The record itself confirms that the second version was right. The data are the RTS index future, 1 July 2014, 10:00--14:00. The visible volume within the limit price was insufficient for at least $2972$ orders out of $44\,824$, and the excess volume is at least $22.5\,\%$ of the volume of all market orders. This is a lower bound: for $16\,109$ orders the limit price lies deeper than the five visible levels and cannot be checked. In $2963$ of the $2972$ cases the next book snapshot shows exactly this remainder at the limit price. In the other nine the snapshot is unusable.
+
+\paragraph{What it changed.} We checked $1152$ ladder variants on $48$ windows. With zero fees the correction lowered the average profit of $992$ variants, and by $138.3$ points per window on average over all $1152$ (the price tick is $10$ points). With a fee of $3$ points per lot, that is per contract, it lowered the profit of $925$ variants, and by $87.0$ on average over all. Almost all of the difference is due to the limit price, the rest to rounding errors. The best variant was selected in $12$ cases (size, fee, delay) and changed in $9$. In all $12$ the former winner lost more than the average. For example, with a size of $5$ lots, a fee of $3$ and a delay of one period it lost $304.1$ points against an average of $113.3$. The selection favoured those whom the error helped most.
+
+For the model itself an overstatement was neither found nor ruled out. The same error was present in its scenario tree: an order four ticks deeper than the best price was executed in the tree for $4.9\,\%$ of its volume on average instead of $3.0\,\%$. On the same $48$ windows (size $5$ lots, fee $3$, four random trees each, identical before and after) correcting the simulator changes the profit of the model by $-8.2$ points per window, $95\,\%$ interval $[-24.4;\ 8.1]$. Correcting both the simulator and the tree changes it by $+26.2$ $[-15.8;\ 68.3]$. The model trades less ($8.1$ lots per window instead of $13.6$), and its loss in this sample is smaller ($22$ points instead of $49$). Both intervals contain zero, so the difference is not established.
+
+The scenario tree and the simulator used the same order book functions, so their agreement could not reveal a common error. It is visible only in comparison with an independent program.
+
+\section{A small tree promises profit that does not exist}\label{sec:saa}
+
+Let the scenarios be drawn independently and let the criterion be the mean. Then even a correct model on a tree does not understate profit on average, and usually overstates it. The plan is chosen on the same scenarios on which its expected result is computed. This is the known bias of the sample average approximation \cite{MakMorton}; in decision analysis it is called the optimizer's curse \cite{SmithWinkler}.
+
+\begin{statement}\label{st:saa}
+Let $z^*=\min_{u\in\mathcal U}\mathbb{E}\,\mathcal P(u,\xi)$ and $z_N=\min_{u\in\mathcal U}\frac1N\sum_{i=1}^N\mathcal P(u,\xi_i)$, where the $\xi_i$ are independent and distributed as $\xi$, the set $\mathcal U$ is a nonempty compact, $\mathcal P$ is continuous in $u$ and $\mathbb{E}\max_u|\mathcal P(u,\xi)|<\infty$. Then $\mathbb{E}z_N\leq\mathbb{E}z_{N+1}\leq z^*$.
+\end{statement}
+\begin{proof}
+For any $u$ we have $\mathbb{E}z_N\leq\mathbb{E}\,\mathcal P(u,\xi)$, hence $\mathbb{E}z_N\leq z^*$. The mean over $N+1$ observations equals the mean of $N+1$ means, each of which omits one observation. The minimum of a mean is not less than the mean of the minima, and each of these is distributed as $z_N$.
+\end{proof}
+
+The true expected cost of a plan found from a sample is at least $z^*$. Its promised profit is therefore on average no lower than its true profit. The equality $\mathbb{E}z_N=z^*$ is possible only if the truly best plan turns out to be the best for almost every sample.
+
+For a tree with independently drawn successors the same inequality holds when the criterion has no risk measure. The measure $\avar$ at the last decision stage does not break it. If it appears earlier, the sign of the bias is not determined in advance.
+
+Consider a market with no edge: the cost per unit of volume is $0.1\pm1$ with equal probabilities. The best choice is not to trade. With $N$ scenarios the model trades if the sample mean is negative. For $N=2$, $8$ and $32$ it promises an average profit of $0.225$, $0.100$ and $0.032$, while its decisions bring a loss of $0.025$, $0.036$ and $0.030$.
+
+On the RTS record the model trades less as the tree grows. On the part of the day reserved for tuning (12:00--14:00) a tree of two five-second periods had $5$, $8$ or $12$ successors at each node. The model posted orders in $71$, $42$ and $20\,\%$ of decisions and lost on average $314$, $82$ and $35$ points per window. None of the $23$ settings tested on RTS was profitable on average. These numbers serve to choose settings, not to draw conclusions about the market.
+
+The overstatement was measured separately: a decision found on its own tree was evaluated on a large independent tree built from the same recorded windows, and on the actual record. On RTS with three successors per node the model promises $8.4$ points per decision; for the same decisions the independent tree gives $-13.7$ and the record $-11.2$. The gap shrinks as the tree grows: $22.1$ with three successors, $1.3$ with twelve, zero with fifty, when the model no longer trades. On the two BTCUSD days the gap is also positive and decreasing. But the share of decisions with orders falls with tree size only on RTS: on BTCUSD it rises first. Scenarios are taken from recorded windows, so $z^*$ refers to that set of windows and not to the market itself.
+
+\section{Numerical comparison}\label{sec:num}
+
+\paragraph{Setup.} One period, ten prices, eight equally likely scenarios. Market orders have sizes from $40$ to $320$, external limit orders from $100$ to $300$ per price. The \textit{exact profit} of a decision is found by simulating the order book directly on the same scenarios. The difference between the promise and the exact profit is therefore an error of the formulation, not of sampling. The old formulation is taken in two variants: the penalized LP and the full algorithm with corrected cuts ($60$ iterations). The penalty grows with queue position in steps of $h$. For $h=1$ the condition of Proposition~\ref{st:pen} is violated: the loss per unit can exceed $1$. The new formulation has one layer.
+
+The LP optimum is often not unique, and the exact profit depends on the chosen vertex. One rule is used for all formulations: take the optimal solution with the smallest total volume. For comparison we also take the \textit{solver vertex}, the solution returned by the program. Averages over $100$ random instances are given in Table~\ref{tab:cap}.
+
+\begin{table}[!ht]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{New, one layer} & \multicolumn{2}{c}{Old, exact} & \multicolumn{2}{c}{New minus old, exact}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+$\bar V$ & promised & exact & LP, $h=1$ & best variant & \multicolumn{1}{c}{LP, $h=1$} & \multicolumn{1}{c}{best variant}\\
+\midrule
+400 & 58.94 & 64.69 & 43.77 & 61.28 & 20.93 [13.49; 28.36] & 3.41 [$-1.39$; 8.21]\\
+200 & 62.02 & 64.47 & 48.38 & 48.57 & 16.09 [8.54; 23.65] & 15.90 [8.39; 23.41]\\
+100 & 83.09 & 67.91 & 62.15 & 62.15 & 5.76 [1.70; 9.83] & 5.76 [1.70; 9.83]\\
+50 & 64.31 & 54.87 & 47.95 & 48.31 & 6.92 [5.08; 8.75] & 6.56 [4.79; 8.32]\\
+25 & 43.70 & 43.79 & 40.02 & 40.02 & 3.77 [2.73; 4.81] & 3.77 [2.73; 4.81]\\
+10 & 19.86 & 19.86 & 18.57 & 18.57 & 1.28 [0.90; 1.67] & 1.28 [0.90; 1.67]\\
+\bottomrule
+\end{tabular}
+\caption{Average profit over $100$ instances for different limits on order size $\bar V$. Brackets show Student $95\,\%$ intervals for paired differences. The best variant of the old formulation was chosen after the calculation from five: the LP with $h=1$ and corrected cuts with $h=1$ and $h=2$, by the rule and at the solver vertex.}
+\label{tab:cap}
+\end{table}
+
+For $\bar V=400$ and $h=1$ the old LP promises $307.01$, while the exact profit of its decisions is $43.77$. This gap depends on the penalty. On the first $10$ instances the LP promises $322.62$ for $h=1$, $84.41$ for $h=5$ and $40.98$ for $h=20$, while the exact profit is $41.15$ in all three cases. For $h=20$ the promise is almost exact, but the volumes are now chosen by the penalty and the decision remains poor: the best profit found is $84.53$.
+
+Of $600$ corrected cuts, $67$ lay above the true cost at one or more tested points for $h=1$, and $580$ for $h=5$ (the same $10$ instances). The decomposition of the new model was checked separately. On $100$ problems ($10$ trees, $10$ combinations of order size and risk measure) SDDP.jl gave the same value as a single LP on the whole tree, with a relative accuracy of about $10^{-6}$.
+
+\paragraph{Caveats.}
+\begin{itemize}
+\item For $\bar V=400$ the advantage over the full algorithm of the original work is not established for every choice of vertex. For $h=2$ and the solver vertex the difference is $3.41$ $[-1.39;\ 8.21]$. For the other combinations of the step $h$ and the selection rule tested on the same $100$ instances the interval lies above zero. It is closest to zero for $h=3$ and the solver vertex: $5.65$ $[0.58;\ 10.71]$.
+\item These are averages. For $\bar V=100$ the new formulation is better on $36$ instances, worse on $25$ and equal on the rest.
+\item At first $10$ instances were computed, and they were not enough for a conclusion: for $h=1$ the intervals contain zero. Another $100$ were then added with the same rule. The rule was written down when preliminary averages on $10$ instances were already known, and the steps $h=2$ and $3$ were added while checking the calculation. There is no correction for multiple comparisons. For $\bar V\leq200$ the steps $h=3$ and $5$ were not tested.
+\item The new model is also inexact, and its errors act in different directions. One layer can understate execution. The room can overstate it: it ignores that part of a market order has already been taken by own orders at better prices, whose volumes here are comparable to market orders. For $\bar V=100$ the model promises $83.09$ against an exact profit of $67.91$. For $\bar V=400$ the averages are closer, but this does not mean accuracy: the promise is below the exact profit on $47$ instances and above it on $41$, and they differ by $18.0$ on average.
+\item Whether four layers are better than one depends on the vertex. The exact profit of four layers minus that of one layer is $6.10$ $[0.34;\ 11.85]$ by the rule, $7.39$ $[1.85;\ 12.92]$ at the solver vertex and $-4.69$ $[-9.48;\ 0.10]$ if one takes the median over random optimal vertices. In addition, on $14$ of $100$ instances the four layers are filled out of order, so one layer remains the default.
+\item The data are artificial, and decisions are evaluated on the same scenarios on which they were found. The table says nothing about profit on an exchange.
+\end{itemize}
+
+\paragraph{Test on real data.}
+The new formulation was tested in the simulator on records of trading. The test part of the RTS day had been used before, so the calculation on it repeats an earlier one with the corrected program. The independent tests are two days of the BTCUSD contract on Bybit: rules and hypotheses were written down before profit was computed on them, and these days were used only in calculations listed in the plan. The settings of the model were not tuned on BTCUSD, and the fee there is zero.
+
+\begin{table}[h!]
+\centering\small
+\begin{tabular}{l|r@{ }l|rr}
+ & \multicolumn{2}{c|}{Profit of the model} & \multicolumn{2}{c}{Gain of a trade, per lot} \\
+Data & \multicolumn{2}{c|}{per five-minute window} & at once & after $10$~s \\ \hline
+RTS, 1 July 2014 & $-31.74$ & $[-50.66;\ -12.81]$ & $5.97$ & $-2.98$ \\
+BTCUSD, 22 October 2020 & $-2972$ & $[-4358;\ -1587]$ & $7.95$ & $-107.00$ \\
+BTCUSD, 1 December 2026 & $-89.5$ & $[-121.8;\ -57.1]$ & $1.01$ & $-6.17$
+\end{tabular}
+\caption{The model with $12$ successors per node and a period of $5$~s. The fee is $3$ points per lot on RTS and zero on BTCUSD. The unit of price is one tenth of the grid step, so profits in different rows are not comparable. The gain of a trade is the distance from its price to the mid price.}
+\label{tab:real}
+\end{table}
+
+In all three cases profit is significantly below zero (Table~\ref{tab:real}). On RTS, selection among $23$ settings leaves a more cautious one, which hardly trades and also loses: $-3.78$ $[-6.20;\ -1.36]$ points per window. The reason is visible in the right-hand columns. At the moment of the trade the order is favourable, but on average it is executed just before the price moves against it, and within $10$~s the gain is gone. The price moves in the same way after the trades of simple strategies. The model accounts for execution correctly, but its scenarios contain no price forecast. Correcting the linearization made the problem right, not profitable.
+
+\section{Lessons}\label{sec:les}
+
+Most of the errors did not stop the program; they produced a plausible answer. The following checks are useful for similar problems.
+\begin{enumerate}
+\item \textbf{If you replace an equality by inequalities, check the sign.} Ask whether the model benefits from leaving slack. If it does in even one scenario, the replacement may be invalid.
+\item \textbf{Compare the promise with an exact calculation of the same decision.} On the same scenarios a large difference means an error in the formulation. A small one proves nothing: with a large penalty the old LP promised almost the exact profit, and the decision was poor.
+\item \textbf{Test the cuts.} Compare them with the true cost at several points. One violation larger than the solver tolerance, and the method is wrong.
+\item \textbf{Do not trust a bound that sits near its initial limit.} Perhaps the cuts have not been built yet. If the bound does not move with iterations, the problem is probably unbounded.
+\item \textbf{Check key proofs by machine.} Nonconvexity, the understatement of cost, the example of an invalid cut, the layer error bound and the small-sample bias were formalized and verified in Lean~4 (nonconvexity and the invalid cut on the example, the understatement for one period, the bias for finite sets). The rules of the exchange are taken as given.
+\item \textbf{Solve a small problem in three ways:} by hand, as a single LP and by decomposition. This also verifies the meaning of package parameters, such as those of the risk measure.
+\item \textbf{Compare different optimal vertices.} If the result depends on them, write down the selection rule before the calculation.
+\item \textbf{Write the simulator a second time, independently.} Compare every trade, not only the total. Code shared by the model and the test hides common errors.
+\item \textbf{Repeat the selection after a correction.} The former best variant may have won because of the error.
+\item \textbf{Vary the number of scenarios and the random seeds.} If the promised profit disappears as the tree grows, it was probably a consequence of the small sample.
+\end{enumerate}
+
+\begin{thebibliography}{99}
+\footnotesize
+\setlength{\itemsep}{0pt}\setlength{\parskip}{1pt}
+
+\bibitem{Golemb} Golembiovsky D.Yu., Kisselyov I.S. An SDDP algorithm for high-frequency trading. In: Lomonosov Readings, Faculty of Computational Mathematics and Cybernetics, Lomonosov Moscow State University: abstracts. Moscow, 2021. P.~57. (In Russian.)
+
+\bibitem{NimakORM} Nimak V.S., Golembiovsky D.Yu. Modeling of exchange order flows. In: IX Moscow International Conference on Operations Research (ORM2018), Moscow, 22--27 October 2018: proceedings. Moscow: MAKS Press, 2018. Vol.~1. P.~199--204.
+
+\bibitem{Kis21} Kisselyov I.S. Stochastic dual dynamic programming in high-frequency trading problems: master's thesis. Lomonosov Moscow State University, Faculty of Computational Mathematics and Cybernetics, 2021. (In Russian.)
+
+\bibitem{Kis26} Kisselyov I.S. Stochastic dual dynamic programming in high-frequency trading problems: corrected and extended version of the 2021 master's thesis. Manuscript, 2026. (In Russian; included in this repository.)
+
+\bibitem{Birge} Birge J.R. Decomposition and Partitioning Methods for Multistage Stochastic Linear Programs. Operations Research. 1985. Vol.~33, No.~5. P.~989--1007.
+
+\bibitem{SDDPjl} Dowson O., Kapelevich L. SDDP.jl: A Julia Package for Stochastic Dual Dynamic Programming. INFORMS Journal on Computing. 2021. Vol.~33, No.~1. P.~27--33.
+
+\bibitem{HiGHS} Huangfu Q., Hall J.A.J. Parallelizing the dual revised simplex method. Mathematical Programming Computation. 2018. Vol.~10, No.~1. P.~119--142.
+
+\bibitem{MakMorton} Mak W.-K., Morton D.P., Wood R.K. Monte Carlo bounding techniques for determining solution quality in stochastic programs. Operations Research Letters. 1999. Vol.~24, No.~1--2. P.~47--56.
+
+\bibitem{Pereira} Pereira M.V.F., Pinto L.M.V.G. Multi-stage stochastic optimization applied to energy planning. Mathematical Programming. 1991. Vol.~52, No.~1--3. P.~359--375.
+
+\bibitem{Rocf} Rockafellar R.T., Uryasev S. Conditional value-at-risk for general loss distributions. Journal of Banking \& Finance. 2002. Vol.~26, No.~7. P.~1443--1471.
+
+\bibitem{Shapiro} Shapiro A. Analysis of stochastic dual dynamic programming method. European Journal of Operational Research. 2011. Vol.~209, No.~1. P.~63--72.
+
+\bibitem{SmithWinkler} Smith J.E., Winkler R.L. The Optimizer's Curse: Skepticism and Postdecision Surprise in Decision Analysis. Management Science. 2006. Vol.~52, No.~3. P.~311--322.
+
+\bibitem{SDDiP} Zou J., Ahmed S., Sun X.A. Stochastic dual dynamic integer programming. Mathematical Programming. 2019. Vol.~175, No.~1--2. P.~461--502.
+
+\end{thebibliography}
+
+\end{document}

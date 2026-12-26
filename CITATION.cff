@@ -1,17 +1,17 @@
 cff-version: 1.2.0
 message: "If you use this work, please cite it as below."
-title: "Linearizing limit order execution in SDDP: an error and its correction"
+title: "The right to refuse: the danger of linearizing forced execution"
 type: software
 authors:
   - family-names: Kisselyov
     given-names: Ilya
     alias: ilyakz
-date-released: 2026-12-25
-version: 1.0.0
+date-released: 2026-12-26
+version: 2.0.0
 license: MIT
 repository-code: "https://github.com/ilyakz/sddp-hft"
 url: "https://ilyakz.github.io/sddp-hft/"
-abstract: "Execution of limit orders cannot be linearized by inequalities in stochastic dual dynamic programming. The repository contains the counterexample, a corrected formulation, formal proofs in Lean 4, a program and tests on order book records. The corrected model made no profit."
+abstract: "Replacing forced execution min(v, x) by two inequalities gives a model the right to refuse losing trades. The repository explains when this spoils decisions, gives a one-row linear repair with a guarantee, formal proofs in Lean 4, and tests on cryptocurrency order books and reserve markets. On order books the repaired model made no profit."
 keywords:
   - stochastic dual dynamic programming
   - high-frequency trading

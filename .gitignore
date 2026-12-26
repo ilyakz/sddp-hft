@@ -23,3 +23,7 @@ __pycache__/
 !/lowfreq2026/results/*.out
 !/trend2026/results/*.out
 *.toc
+/refusal/*/data/
+/refusal/lob/results/eval/
+/refusal/reserve/results/dev/
+!/refusal/**/results/*.log

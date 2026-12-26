@@ -11,7 +11,7 @@ LEAN="${LEAN:-$HOME/.lean-sddp/lean-4.37.1-linux/bin/lean}"
 "$LEAN" --version
 
 # Порядок важен: каждый файл использует предыдущие.
-FILES="Common T1_Nonconvex T2_Relax T3_Penalty T4_Layers T5_SAA"
+FILES="Common T1_Nonconvex T2_Relax T3_Penalty T4_Layers T5_SAA T6_Option T7_Row"
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 fail=0
