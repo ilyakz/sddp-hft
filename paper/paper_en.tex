@@ -38,148 +38,157 @@ December 2026
 
 \begin{abstract}
 \noindent
-An order of size $v$ is filled up to $\min(v,x)$, where $x$ is the random demand for it. To keep the problem linear, the minimum can be replaced by the inequalities $F\le v$, $F\le x$. If execution cannot be declined and is sometimes a loss, the model receives a right that does not exist. The effect itself is known. We answer two questions: when it spoils decisions, and what to use instead of the inequalities without integer variables. A model with the right to refuse does not see the average price of a trade: it raises the volume as long as there is at least one profitable scenario in which it would be executed. The simplest remedy is one additional linear row with a properly chosen limit. We give a guarantee for it: it errs only on partial executions. The tightest linear replacement is a set of layers with boundaries at the breakpoints and an ordering row; for one order with linear costs it is exact. On synthetic order book problems the right to refuse hardly spoils decisions while the price does not move against the executed order, and ruins them when it does. One row removes almost all of the harm, layers add a little more. In an eight-stage hydropower reserve problem solved by SDDP, the model with the right to refuse loses from $0.8$ to $6\,\%$ of profit on average, the corrected models at most $0.15\,\%$. With real prices the harm depends on the conditions. On five cryptocurrency contracts ($48$ dates, $234$ contract-days) the model with the right to refuse was worse every time than the model with one row; the row removed at least $98\,\%$ of the loss by almost ceasing to trade. A hypothetical storage plant in Denmark in $2009$--$2022$ lost $3.8\,\%$ of profit on average $[0.9;\ 6.8]$ when calls were paid at last year's price. At the market price there is no harm as long as a shortfall is free, and with a surcharge of DKK $750$ per MWh it is $8.7\,\%$ $[4.2;\ 13.3]$. In German weekly contracts, where the supplier sets the price, the loss is $0.2\,\%$ $[-0.4;\ 0.8]$. The harm can be estimated before trading by replaying the decision on the same scenarios with forced execution.
+When an order or a reserve offer of size $v$ is filled up to $\min(v,x)$ with random $x$, a model can be kept linear by replacing the minimum with the inequalities $F\le v$ and $F\le x$. If execution cannot be declined and is sometimes loss-making, this gives the model a free option, the right to refuse. The effect is known; we study when it distorts decisions and how to limit it without integer variables. With the right to refuse, the average margin of a trade plays no role: the model raises the volume as long as some profitable scenario still has unmet demand. The simplest remedy is one linear inequality per scenario, the secant of the minimum. We bound the loss that remains; it is zero if demand in every loss-making scenario is zero or large enough. The convex hull over all scenarios jointly is exact for a single order with linear costs. In multistage models, the simulated cost under forced execution minus the optimal value of the model bounds the loss from above. In synthetic order books the right to refuse hardly affects decisions without adverse selection and ruins them with it. In an eight-stage hydropower reserve problem solved by SDDP it costs $0.8$ to $6\,\%$ of profit on average, the corrected models at most $0.15\,\%$. On five cryptocurrency contracts ($234$ contract-days) it was always worse than the model with the secant inequality, which removed at least $98\,\%$ of the loss, mostly by not trading. A hypothetical storage plant in Denmark ($2009$--$2022$) lost $3.8\,\%$ $[0.9, 6.8]$ of profit when activations were paid at last year's price; no loss was established at the market price unless non-delivery carried a penalty. In German weekly reserve contracts, where suppliers set the price, the loss was $0.2\,\%$ $[-0.4, 0.8]$.
 \end{abstract}
+
+\noindent\textbf{Keywords:} stochastic programming, SDDP, convex relaxation, limit orders, balancing reserve, adverse selection.\\
+\textbf{MSC 2020:} 90C15, 90C39, 90C26.
 
 \section{Introduction}
 
-A limit order is executed when the market wants it. If the price has moved against it, the order cannot be withdrawn after the fact. The same holds for reserve capacity sold at a fixed price: the plant must deliver energy on call even if the market pays more.
+A limit order is executed when the market reaches it, not when its owner chooses. If the price has moved against it, the trade cannot be undone. The same holds for reserve capacity sold at a fixed price: the plant must deliver energy when it is activated, even if the market pays more.
 
-Let the volume $v$ be chosen now, while the demand $x$ and the cost $q$ per executed unit become known later. The executed volume is $\min(v,x)$. Stochastic dual dynamic programming (SDDP) \cite{Pereira,Shapiro} needs convex future cost functions, and for $q>0$ the minimum breaks convexity. A simple way out is the pair of inequalities $F\le v$, $F\le x$. It is valid only if the model benefits from a larger $F$. Modelling handbooks warn about this directly \cite{Mosek}.
+Let the volume $v$ be chosen now, while the demand $x$ and the cost $q$ per executed unit become known later. The executed volume is $\min(v,x)$. Stochastic dual dynamic programming (SDDP) \cite{Pereira,Shapiro} needs convex expected future cost functions, and for $q>0$ the minimum breaks convexity. A simple remedy is to replace the equality by $F\le v$, $F\le x$. This is exact only if the model never gains from reducing $F$. The condition is stated in modelling guides, for example in \cite[Sect.~7.1.2]{Mosek}.
 
-\paragraph{What is known.} The effect has been described in several fields that hardly cite one another.
+\paragraph{What is known.} The effect has been described independently in several fields.
 \begin{itemize}
-\item \emph{Intraday electricity market.} The closest work to ours is the master's thesis of Akersveen and Graabak \cite{Akersveen}. In an appendix they note that after such a replacement the model would treat an order as a mere option to trade and would post too large a volume. They considered the exact formulation with binary variables too heavy and avoided the difficulty in the main model: an order is executed in full or not at all, according to a random indicator.
-\item \emph{Traffic flow.} The flow between road sections is the minimum of two quantities. A linear model holds vehicles back; the defect is known as holding back \cite{Doan}, and the inequalities themselves go back to \cite{Carey,Ziliaskopoulos}. General conditions for exactness are given in \cite{Schmitt}.
-\item \emph{Inventory and supply.} Chen, Gao and Pang \cite{ChenGaoPang,ChenGao} study decisions truncated by a random variable. They prove when the replacement by inequalities preserves the optimum and give examples where it does not. In their theorems the cost as a function of the executed volume is the same in all scenarios. Li, Dong and Zhuang \cite{Li} take a price that depends on the same random limit as the supplied volume. Their minimum is exact, without inequalities; for one product and one period the profit turns out to be quasiconcave.
-\item \emph{Reservoirs.} A linear model spills water while the reservoir is not yet full \cite{Hjelmeland,Litlabo}.
-\item \emph{Exact formulations.} In airline ticket sales \cite{Moller} the minimum is modelled with binary variables. For the intraday market this has been done inside SDDP with integer variables \cite{Shinde}. An executed share known before optimization is used in \cite{Engmark,Schindler}.
+\item \emph{Intraday electricity market.} The closest work to ours is the master's thesis of Akersveen and Graabak \cite{Akersveen}. In an appendix they note that after such a replacement the model would treat an order as a mere option to trade and would post too large a volume. They considered the exact formulation with binary variables too heavy. In their main model an order is executed in full or not at all, according to a random indicator.
+\item \emph{Traffic flow.} The flow between road sections is the minimum of two quantities. The linear relaxation may hold vehicles back although they could move, a defect known as vehicle holding-back \cite{Doan}; the inequalities themselves go back to \cite{Carey,Ziliaskopoulos}. General conditions for exactness are given in \cite{Schmitt}.
+\item \emph{Inventory and supply.} Ciarallo, Akella and Morton \cite{Ciarallo} showed that random capacity makes the cost of an order nonconvex but still unimodal. Chen, Gao and Pang \cite{ChenGaoPang,ChenGao} study decisions truncated by a random variable. They prove when the replacement by inequalities preserves the optimum and give examples where it does not. In their theorems the cost as a function of the executed volume is the same in all scenarios. Li, Dong and Zhuang \cite{Li} let the price depend on the same random limit as the supplied volume and keep the exact minimum.
+\item \emph{Reservoirs.} Linear models may spill water before the reservoir is full \cite{Hjelmeland,Litlabo}. Inside SDDP, the nonconvex production function of a plant has been replaced by convex envelopes over smaller regions \cite{Cerisola}.
+\item \emph{Exact formulations.} In airline revenue management \cite{Moller} the minimum is modelled with binary variables. For the intraday market this has been done inside SDDP with integer variables \cite{Shinde}. Other models fix the executed share before optimization \cite{Engmark,Schindler}.
 \end{itemize}
 
-\paragraph{How often it occurs.} Rarely. We found no case where the right to refuse was granted by oversight, neither among more than $40$ models of electricity trading nor among the $13$ models of exchange trading where the formulation of execution itself could be seen. The exception is the 2021 model from which this work started. In airline ticket sales, formulations with inequalities only appear in \cite{Moller04,Escudero}; the authors of the former later switched to the exact minimum \cite{Moller}. Usually the right to refuse is avoided: order prices are fixed, the executed share is computed in advance, or the minimum is kept exact. This work is therefore useful mainly to those who are still choosing a formulation.
+\paragraph{How often it occurs.} In a non-systematic review of about $60$ models of electricity and exchange trading, listed in the repository, we found no other case in which the right to refuse was granted unintentionally. In airline revenue management, formulations with inequalities only appear in \cite{Moller04,Escudero}; the authors of the former later switched to the exact minimum \cite{Moller}. The issue arises when a formulation is being chosen, and this is where our results are meant to help.
 
-\paragraph{What is added here.} We do not claim to have discovered the effect. Three things that make up this paper were not found in the sources we studied:
+\paragraph{What is added here.} We do not claim to have discovered the effect. To our knowledge, the following is new:
 \begin{enumerate}
-\item an explanation of when the right to refuse spoils the decision and when it spoils only the promise (Section \ref{sec:when});
-\item a linear replacement of the minimum for all scenarios at once, a guarantee for the single row and an estimate of the harm of a multistage model (Section \ref{sec:fix});
-\item a measurement of the harm: on a synthetic order book, in a multistage problem, on cryptocurrency contracts and on reserve markets (Section \ref{sec:num}).
+\item an explanation of when the right to refuse distorts the decision and when it only inflates the optimal value of the model (Section \ref{sec:when});
+\item an adaptation of two known relaxations of the minimum to this problem, a bound on the loss of the simpler one, and a bound on the loss of a multistage policy (Section \ref{sec:fix});
+\item a measurement of the loss: on a synthetic order book, in a multistage problem, on cryptocurrency contracts and on reserve markets (Section \ref{sec:num}).
 \end{enumerate}
-The paper continues and partly corrects \cite{Kis1}, which examined the author's 2021 model. There execution was written with inequalities, and breaking queue priority was penalized. In \cite{Kis1} the right to refuse was named as the main cause of the bad decisions of the old model, and a single layer was recommended by default. Section \ref{sec:num} shows that neither is accurate.
+The paper continues and partly corrects \cite{Kis1}, which examined the author's 2021 model. There execution was written with inequalities, and violating queue priority was penalized. In \cite{Kis1} the right to refuse was named as the main cause of the bad decisions of the old model, and a single layer was recommended by default. Section \ref{sec:num} shows that neither conclusion holds in general.
 
 \section{When the right to refuse does harm}\label{sec:when}
 
-Scenario $s$ has probability $p_s>0$, demand $x_s\ge0$ and cost $q_s$ per executed unit; $q_s<0$ means a profit. The volume limit is $\bar V$. The true cost and the cost of the model with the right to refuse are
+There are finitely many scenarios; scenario $s$ has probability $p_s>0$, demand $x_s\ge0$ and cost $q_s$ per executed unit, where $q_s<0$ means a profit. The volume is chosen in $0\le v\le\bar V$. The true cost and the cost of the model with the right to refuse are
 \begin{equation}\label{eq:fg}
 f(v)=\sum_s p_sq_s\min(v,x_s),\qquad g(v)=\sum_s p_s\min(q_s,0)\min(v,x_s).
 \end{equation}
-The difference $f(v)-g(v)=\sum_sp_s\max(q_s,0)\min(v,x_s)$ is the price of a free option: the right not to execute a losing trade.
+The difference $f(v)-g(v)=\sum_sp_s\max(q_s,0)\min(v,x_s)$ is the price of a free option: the right not to execute a losing trade. By the \emph{in-model profit} we mean the profit at the optimum of a model as the model itself computes it.
 
-\begin{statement}[what the error costs]\label{st:loss}
+\begin{statement}[cost of the relaxation]\label{st:loss}
 Let $g\le f$ on the set of feasible decisions and let $v_R$ minimize $g$. Then $f(v_R)-f(v)\le f(v_R)-g(v_R)$ for every feasible $v$.
 \end{statement}
 \begin{proof}
 $g(v_R)\le g(v)\le f(v)$.
 \end{proof}
-The right-hand side is the price of the option at the chosen point. It is computed after optimization: it is enough to replay the decision with forced execution. If the gap is small, the replacement is harmless. The same comparison is made between a plan based on a simplified network and the operation of the real one \cite{Rosemberg}. The converse is false: a large gap does not yet mean a bad decision.
+The right-hand side is the price of the option at the chosen point. It can be computed after optimization by re-evaluating the decision with forced execution. If the gap is small relative to the profit at stake, the replacement does little harm. The same comparison is made between a plan based on a simplified network and the operation of the real one \cite{Rosemberg}. The converse is false: a large gap does not yet mean a bad decision.
 
-\begin{statement}[blindness]\label{st:blind}
-\textup{(a)} Let $X$ be the largest demand among the profitable scenarios, $q_s<0$. The function $g$ strictly decreases on $[0,\min(X,\bar V)]$ and is constant afterwards, whatever the costs in the other scenarios. If there are no profitable scenarios, then $g=0$.
-\textup{(b)} The function $f$ depends on $q$ only through the conditional mean $\E[q\mid x]$. If noise with zero mean given $q$ and $x$ is added to $q$, then $f$ does not change and $g$ does not increase.
+\begin{statement}[insensitivity to the average margin]\label{st:blind}
+\textup{(a)} Suppose there is a profitable scenario ($q_s<0$) with positive demand, and let $X$ be the largest demand among such scenarios. Then $g$ strictly decreases on $[0,\min(X,\bar V)]$ and is constant afterwards, whatever the costs in the other scenarios. If there is no such scenario, then $g=0$.
+\textup{(b)} For integrable $q$, the function $f$ depends on $q$ only through the conditional mean $\E[q\mid x]$. If noise $\varepsilon$ with $\E[\varepsilon\mid q,x]=0$ is added to $q$, then $f$ does not change and $g$ does not increase.
 \end{statement}
 \begin{proof}
 (a) Let $v<v'\le\min(X,\bar V)$ and let $k$ be a profitable scenario with $x_k=X$. Its term in $g$ decreases by $p_k|q_k|(v'-v)>0$, and the others do not grow. For $v\ge X$ no term changes. (b) $f(v)=\E\big[\E[q\mid x]\min(v,x)\big]$, while the function $\min(q,0)$ is concave, so by Jensen's inequality its mean given $q$ and $x$ does not grow when noise is added.
 \end{proof}
 
-So the model with the right to refuse posts at least $\min(X,\bar V)$, and the average price of the trade plays no part in the choice. Suppose a trade earns $1$ with probability $0.01$ and loses $1$ with probability $0.99$, and in both cases the whole limit of $10$ is executed. The model promises a profit of $0.1$ and posts the largest volume. The true result is a loss of $9.8$. By part (b) the promise does not shrink when the price fluctuates more after the trade, although the true cost is the same.
+So the model with the right to refuse posts at least $\min(X,\bar V)$, and the average margin of the trade plays no part in the choice. Suppose a trade earns $1$ with probability $0.01$ and loses $1$ with probability $0.99$, and in both cases the order is filled up to the limit of $10$. The in-model profit is $0.1$, and the model posts the largest volume. The true result is a loss of $9.8$. By part (b) the in-model profit does not shrink when the price fluctuates more after the trade, although the true cost is the same.
 
 \paragraph{When there is no harm.} Suppose there is one order, nothing is paid for the volume $v$ itself, and the cost of execution is one and the same convex function in all scenarios. Then the true problem and the model with the right to refuse have a common best order, and their minimal costs coincide. This is the simplest case of the result of \cite{ChenGaoPang}. For the model with the right to refuse, however, larger volumes are optimal as well, so the smallest of the equally good solutions must be taken. This reveals two sources of harm.
 \begin{itemize}
-\item \emph{The cost is revealed together with execution.} On an exchange this is adverse selection: an order is executed precisely when the price moves against it.
-\item \emph{The volume itself is paid for.} Reserve capacity works this way. The model collects the payment for the whole limit and refuses to deliver. Let the payment per unit be $0.5$, let delivery cost $1$ and let the call always be full. The true best order is zero, while the model with the right to refuse posts the largest one and loses $0.5$ per unit.
+\item \emph{The cost varies between scenarios and is known when the model decides on execution.} The model then executes only the profitable scenarios. Adverse selection makes this worse: on an exchange an order tends to be filled precisely when the price moves against it.
+\item \emph{The volume itself earns a payment.} Reserve capacity works this way. The model collects the payment for the whole limit and refuses to deliver. Let the payment per unit be $0.5$, let delivery cost $1$ and let the whole volume always be activated. The true best offer is zero, while the model with the right to refuse posts the largest one and loses $0.5$ per unit.
 \end{itemize}
-For several orders a common cost function is not enough. In addition, the execution of each order in the model must depend only on its own demand, and the demands themselves must be independent or related in a special way \cite{ChenGaoPang,ChenGao}.
+For several orders a common cost function is not enough. In addition, the execution of each order in the model must depend only on its own demand, and the demands must be independent \cite{ChenGaoPang}; for certain forms of positive dependence see \cite{ChenGao}.
 
-\paragraph{Why a bonus for execution does not help.} Let us pay a bonus $H>\max_sq_s$ for every executed unit. The model stops refusing, but its cost becomes $\Phi(v)=f(v)-H\,\E\min(v,x)$. Cuts for $\Phi$ are valid, but the goal is now different: the bonus pushes towards excess volume. In the 2021 model the bonus was removed from the intercept of the cut while the slope was kept; a full analysis is in \cite{Kis1}. Let all $x_s$ exceed the point $\hat v>0$ where the cut is built. At zero such a cut equals $H\hat v$, although $f(0)=0$: a lower bound ends up above the function. The exact correction is to add the concave function $H\,\E\min(v,x)$ to $\Phi$, but then the sum is nonconvex again.
+\paragraph{Why a bonus for execution does not help.} Let us pay a bonus $H>\max_sq_s$ for every executed unit. The model stops refusing, but its cost becomes $\Phi(v)=f(v)-H\,\E\min(v,x)$. Cuts for $\Phi$ are valid, but the objective is now different: the bonus pushes towards excess volume. In the 2021 model the bonus was removed from the intercept of the cut while the slope was kept; a full analysis is in \cite{Kis1}. Let all $x_s$ exceed the point $\hat v>0$ where the cut is built. At zero such a cut equals $H\hat v$, although $f(0)=0$: a lower bound ends up above the function. The exact correction is to add the concave function $H\,\E\min(v,x)$ to $\Phi$, but the sum is in general nonconvex again.
 
 \section{Linear replacements that limit the right to refuse}\label{sec:fix}
 
-\paragraph{One row.} Let $X_{\max}$ be the largest demand over all scenarios, but not more than $\bar V$. If the volume itself is not paid for, a larger volume is not needed: the excess will not be executed. To $F_s\le v$, $F_s\le x_s$ we add one row per scenario:
+\paragraph{One inequality.} Let $X_{\max}=\min(\bar V,\max_sx_s)>0$. Suppose that $v$ enters the problem only through $\min(v,x_s)$; in particular, the volume itself earns no payment. Then volumes above $X_{\max}$ change nothing, and we may require $v\le X_{\max}$. To $0\le F_s\le v$, $F_s\le x_s$ we add one inequality per scenario:
 \begin{equation}\label{eq:row}
 F_s\ge\frac{\min(x_s,\bar V)}{X_{\max}}\,v,\qquad 0\le v\le X_{\max}.
 \end{equation}
-True execution satisfies this inequality because the minimum is concave in $v$. Together the three inequalities define the convex hull of the minimum in each scenario separately. It is important to take $X_{\max}$ and not the general limit $\bar V$: the larger the denominator, the weaker the row (Section \ref{sec:num}). If the volume is paid for, however, an excess volume may be profitable, and $\bar V$ must be kept instead of $X_{\max}$, otherwise the bound becomes invalid. The model can still refuse in part, but only down to the share $x_s/X_{\max}$ of the volume.
+True execution satisfies it: $\min(v,x_s)$ is concave in $v$, vanishes at $v=0$ and equals $\min(x_s,\bar V)$ at $v=X_{\max}$. For each scenario separately, these inequalities describe the convex hull of the graph of the minimum. We call \eqref{eq:row} the \emph{secant inequality}. It is important to take $X_{\max}$ and not the general limit $\bar V$: the larger the denominator, the weaker the inequality (Section \ref{sec:num}). If the volume earns a payment, as reserve capacity does, a volume above every possible demand may be optimal; then $\bar V$ must replace $X_{\max}$ in both places, otherwise the lower bound on cost is no longer valid. The model can still refuse in part, but only down to the share $\min(x_s,\bar V)/X_{\max}$ of the volume.
 
-\begin{statement}[guarantee for the row]\label{st:row}
-Let there be one order, let the volume itself not be paid for, let $X=X_{\max}$ and all $x_s\le X$, and let $v_h$ be a solution of the model with row \eqref{eq:row}. Then
+\begin{statement}[bound for the secant inequality]\label{st:row}
+Let there be one order that satisfies the assumptions above, let $X=X_{\max}$ and all $x_s\le X$, and let $v_h$ be a solution of the model with \eqref{eq:row}. Then
 \[
 f(v_h)-\min_vf(v)\;\le\;\sum_sp_s\max(q_s,0)\,x_s\Big(1-\frac{x_s}{X}\Big)\;\le\;\frac X4\,\E\max(q,0).
 \]
-If demand in every losing scenario is either zero or $X$, then $v_h$ is a true optimum.
+In particular, if demand in every loss-making scenario is either zero or $X$, then $v_h$ is a true optimum.
 \end{statement}
 \begin{proof}
-In a losing scenario the model executes the smallest admissible volume, $vx_s/X$. The error $\min(v,x_s)-vx_s/X$ equals $v(1-x_s/X)$ for $v\le x_s$ and $x_s(1-v/X)$ for $v\ge x_s$. In both cases it is nonnegative and at most $x_s(1-x_s/X)$. Denote the sum on the right-hand side by $B$ and the cost of the model by $h$. Then $h\le f\le h+B$, and $f(v_h)\le h(v_h)+B\le h(v)+B\le f(v)+B$ for every $v$.
+In a loss-making scenario the model executes the smallest admissible volume, $vx_s/X$. The error $\min(v,x_s)-vx_s/X$ equals $v(1-x_s/X)$ for $v\le x_s$ and $x_s(1-v/X)$ for $v\ge x_s$. In both cases it is nonnegative and at most $x_s(1-x_s/X)$. Denote the sum on the right-hand side by $B$ and the cost of the model by $h$. Then $h\le f\le h+B$, and $f(v_h)\le h(v_h)+B\le h(v)+B\le f(v)+B$ for every $v$.
 \end{proof}
 
-The bound explains when the row is enough. For the right to refuse, the bound of Proposition~\ref{st:loss} equals $\sum_sp_s\max(q_s,0)\min(v_R,x_s)$ and is largest where a losing trade is executed in full. For the row such scenarios add nothing: it can err only on partial executions. For several orders that do not interfere with one another the bounds add up. If the volume is paid for, $X$ is replaced by $\bar V$ and $x_s$ by $\min(x_s,\bar V)$.
+A loss-making scenario contributes nothing if its demand is zero or equal to $X$. The error comes only from loss-making scenarios with intermediate demand, $0<x_s<X$, \emph{even if the order itself is filled completely}. For example, let three scenarios be equally likely, with $x=(5,5,10)$ and $q=(-0.6,1,0)$. The model posts $5$ and is filled in full in every scenario, yet its cost is $2/3$ instead of the promised $-1/6$, and the optimum is zero. Both inequalities of the proposition are sharp.
 
-\paragraph{When no replacement is needed for one order.} Suppose the volume itself is not paid for. The slope of $f$ to the right of $v$ is $\Pr(x>v)\,\E[q\mid x>v]$. Suppose that the larger the demand, the worse the trade on average: $\E[q\mid x]$ is nondecreasing in $x$. Then the second factor is nondecreasing too, so $f$ first decreases and then increases, and the best volume is where the slope changes sign. The result of \cite{Li} rests on the same argument. With a payment for the volume, as for a reserve, this no longer holds: there can be several minima. Nor is it enough for SDDP: the property is lost when such functions are added.
+For a single order with linear costs one may take for $X$ the largest demand among the \emph{profitable} scenarios and replace $x_s$ by $\min(x_s,X)$, because $f$ is nondecreasing beyond this point. The bound becomes no larger, and the model is exact if demand in every loss-making scenario is zero or at least $X$. In the example above this gives the true optimum.
+
+For the right to refuse, the bound of Proposition~\ref{st:loss} equals $\sum_sp_s\max(q_s,0)\min(v_R,x_s)$ and is largest where a losing trade is executed in full. For several orders with separable linear execution costs that do not affect each other's fills, the bounds of Proposition~\ref{st:row} add up. If the volume earns a payment, $X$ is replaced by $\bar V$ and $x_s$ by $\min(x_s,\bar V)$.
+
+\emph{Relation to known results.} For a fixed scenario, \eqref{eq:row} is the convex envelope of a concave function, its secant \cite{McCormick}. Because $\min(v,x)=v-\max(v-x,0)$, the three inequalities coincide with the triangle relaxation of the ReLU function used in the verification of neural networks \cite{Ehlers,WongKolter,Salman}. We are not aware of an earlier statement of the resulting loss bound for truncated decisions.
+
+\paragraph{When no replacement is needed for one order.} Suppose the volume itself earns no payment. The slope of $f$ to the right of $v$ is $\Pr(x>v)\,\E[q\mid x>v]$. Suppose that the larger the demand, the worse the trade on average: $\E[q\mid x]$ is nondecreasing in $x$. Then $\E[q\mid x>v]$ is nondecreasing in $v$ as long as $\Pr(x>v)>0$, so $f$ is quasiconvex: it first decreases and then increases, and the best volume is where the slope changes sign. This is the classical argument for random capacity \cite{Ciarallo,Li}. If the volume earns a payment, there can be several local minima. Nor is quasiconvexity enough for SDDP, because it is not preserved under addition.
 
 \paragraph{Layers at the breakpoints.} Let $0=b_0<b_1<\dots<b_n=\bar V$, where the interior points are all distinct values of $x_s$ in $(0,\bar V)$. Let $w_i=b_i-b_{i-1}$. The order is divided into layers $u_1,\dots,u_n$:
 \begin{equation}\label{eq:layers}
 v=\sum_{i=1}^nu_i,\qquad F_s=\sum_{i:\,b_i\le x_s}u_i,\qquad 1\ge\frac{u_1}{w_1}\ge\frac{u_2}{w_2}\ge\dots\ge\frac{u_n}{w_n}\ge0.
 \end{equation}
-Which layers will be executed in a scenario is known before optimization. There are no integer variables. We call the last chain of inequalities the \emph{ordering row}.
+The set of layers executed in each scenario is known in advance. There are no integer variables. We call the last chain of inequalities the \emph{ordering constraints}.
 
 \begin{statement}\label{st:hull}
 The set of points $(v,F_1,\dots,F_S)$ defined by \eqref{eq:layers} is the convex hull of the curve $\big(v,\min(v,x_1),\dots,\min(v,x_S)\big)$, $0\le v\le\bar V$.
 \end{statement}
 \begin{proof}
-The curve is a polyline with vertices at $v=b_j$: between neighbouring $b_j$ no minimum changes its slope. The vertex $b_j$ corresponds to full layers $1,\dots,j$ and empty remaining ones, because $\sum_{i\le j,\,b_i\le x_s}w_i=\min(b_j,x_s)$. Let $t_i=u_i/w_i$, $t_0=1$, $t_{n+1}=0$. Then a solution of \eqref{eq:layers} is the sum of the vertices $b_0,\dots,b_n$ with weights $t_j-t_{j+1}\ge0$, and the weights sum to one. Conversely, weights $\lambda_j$ at the vertices give $t_i=\sum_{j\ge i}\lambda_j$, and the order is respected.
+The curve is a polyline with vertices at $v=b_j$: between neighbouring $b_j$ no minimum changes its slope. The vertex $b_j$ corresponds to full layers $1,\dots,j$ and empty remaining ones, because $\sum_{i\le j,\,b_i\le x_s}w_i=\min(b_j,x_s)$. Let $t_i=u_i/w_i$, $t_0=1$, $t_{n+1}=0$. Then a solution of \eqref{eq:layers} is the sum of the vertices $b_0,\dots,b_n$ with weights $t_j-t_{j+1}\ge0$, and the weights sum to one. Conversely, weights $\lambda_j$ at the vertices give $t_i=\sum_{j\ge i}\lambda_j$, and the ordering holds.
 \end{proof}
 
-This is the usual incremental formulation of a piecewise linear function \cite{Huchette} with the binary variables removed. The partition is the same for all scenarios, so the hull is built for the whole set of executions at once. We did not find such a use for order execution in the literature.
+This is the linear relaxation of the incremental formulation of piecewise linear functions \cite{Padberg,Croxton,Huchette}, applied to several functions of one variable with merged breakpoints; such merged formulations are given in \cite{Sridhar,LyuHicksHuchette}. We include a short proof for completeness. What we add is its use for order execution: the functions are the fills in different scenarios, and the layers are first-stage or state variables.
 
 \paragraph{Consequences.}
 \begin{itemize}
-\item \emph{One order, costs linear in $v$ and $F$.} The minimum of the linear program is attained at a vertex, that is, at full layers, where execution is exact. The minimal cost equals the true one, and a vertex solution is a true optimum.
-\item \emph{Several orders and convex costs.} Every true decision is feasible in \eqref{eq:layers} at the same cost. The linear program therefore bounds the true minimum from below. For the set of points $(v,F)$ of a single order no tighter convex replacement exists. With nonlinear costs, however, even this bound can be loose.
-\item \emph{The order of layers matters.} Without the ordering row the model picks the profitable layers and skips the losing ones. Suppose that $40$ units reach the order in a profitable trade and $10$ in a losing one, and that the first $10$ units lose on average. Then without the row the model takes only the layer from $10$ to $40$ and promises an execution that never happens. On random problems this is rare: in a planned comparison on $200$ problems with layers of width $50$, the ordering row improved the decisions by only $0.24$ $[-0.16;\ 0.63]$, so a benefit is not established. It does make the bound tighter.
-\item \emph{Relation to one row.} For the same volume limit, inequalities \eqref{eq:row} are weaker than \eqref{eq:layers}, because they do not link the scenarios to one another.
+\item \emph{Orders with linear costs and no other constraints on the volumes.} The minimum of the linear program is attained at a vertex, that is, at full layers, where execution is exact. The minimal cost equals the true one, and a vertex solution is a true optimum. A constraint that links volumes, such as a common budget, can cut off these vertices, and then the program gives only a bound.
+\item \emph{Several orders and convex costs.} Every true decision is feasible in \eqref{eq:layers} at the same cost. The relaxation therefore gives a lower bound on the true minimum cost. For the set of points $(v,F)$ of a single order no tighter convex replacement exists. With nonlinear costs, however, even this bound can be loose.
+\item \emph{The order of layers matters.} Without the ordering constraints the model picks the profitable layers and skips the losing ones. Suppose that $40$ units reach the order in a profitable trade and $10$ in a losing one, and that the first $10$ units lose on average. Then the model takes only the layer from $10$ to $40$ and relies on a fill pattern that cannot occur. On random problems this is rare: in a planned comparison on $200$ problems with layers of width $50$, the ordering constraints improved the decisions by only $0.24$ $[-0.16, 0.63]$, so a benefit is not established. They do make the bound tighter.
+\item \emph{Relation to the secant inequality.} For the same volume limit, \eqref{eq:layers} implies \eqref{eq:row}, but not conversely: \eqref{eq:row} does not link the scenarios. The two coincide if at most one scenario has demand strictly between zero and the limit.
 \end{itemize}
 
-\paragraph{SDDP.} Let an order live for one period and let the random variables of different periods be independent. The layers $u_i$ become part of the state. Execution at the next stage is a linear function of the state with coefficients $0$ and $1$ that depend on the random outcome. For row \eqref{eq:row} it is enough to keep the volume $v$ itself in the state. The future cost functions are convex, and the cuts are valid and can be shared by all scenarios of a stage. If demand does not depend on one's own orders, the resulting bound is also valid for the original nonconvex problem. The policy must be evaluated separately, with execution $\min(v,x)$.
+\paragraph{SDDP.} Let an order live for one period, let the random vectors of different stages be independent, and let every stage problem be feasible for every incoming state, for example because non-delivery is allowed at a cost. The layers $u_i$ become part of the state. Execution at the next stage is a linear function of the state with coefficients $0$ and $1$ that depend on the random outcome. For \eqref{eq:row} it is enough to keep the volume $v$ itself in the state; $X_{\max}$ is then the largest demand among the outcomes of the next stage. The expected future cost functions are convex in the state, so the cuts are valid and are shared by all nodes of a stage. If demand does not depend on one's own orders, the lower bound is also valid for the original nonconvex problem with the same scenarios. The policy must be evaluated separately, with execution $\min(v,x)$.
 
-\begin{statement}[harm of a multistage model]\label{st:multi}
-Let the model with the right to refuse be solved exactly, let $V_t$ be its value functions, $V_1$ its promise and $\pi$ its policy. Replay $\pi$ with forced execution, choosing the other decisions of a stage by $V_{t+1}$. Let $\delta_t\ge0$ be the amount by which the stage cost together with $V_{t+1}$ exceeds what the model would obtain by choosing $F$ itself. Then the true expected cost of the policy $J(\pi)$ and the true optimum $V^*$ satisfy
+\begin{statement}[loss of a multistage policy]\label{st:multi}
+Let the random vectors $\xi_1,\dots,\xi_T$ be independent across stages, let the state contain the outstanding volume, and let $V_t$ be the exact expected value functions of the model with the right to refuse, with the same terminal function as in the true problem. Define the policy $\pi$ as follows: in the current state, after $\xi_t$ is observed, set $F_t=\min(v_{t-1},x_t)$ and choose the remaining decisions of the stage to minimize the stage cost plus $V_{t+1}$. Assume that this problem is feasible in every state and that all expectations are finite. Let $\delta_t\ge0$ be the increase of its optimal value compared with the model, where $F_t$ is also free. Then the true expected cost $J(\pi)$ and the true optimum $V^*$ satisfy
 \[
 J(\pi)-V_1=\E\sum_t\delta_t,\qquad J(\pi)-V^*\le\E\sum_t\delta_t.
 \]
 \end{statement}
 \begin{proof}
-In every state the stage cost together with $V_{t+1}$ equals the minimal cost of the model plus $\delta_t$. The mean of the minimal cost is $V_t$. Summing over the stages gives the equality. True execution is admissible in the model, so $V_1\le V^*$.
+In every state and for every outcome, the stage cost under $\pi$ plus $V_{t+1}$ at the next state equals the optimal value of the model's stage problem plus $\delta_t$. The expectation of that optimal value is $V_t$. Taking expectations and summing over $t$, the value functions telescope and the equality follows. True execution is feasible in the model, so $V_1\le V^*$.
 \end{proof}
 
-So the harm is visible before trading in a multistage problem too: the policy has to be replayed on the same scenarios.
+The same proof applies to \eqref{eq:row}, \eqref{eq:layers} or any other relaxation that contains the true execution. An upper bound on the loss is therefore available before trading: simulate the policy with forced execution and subtract the optimal value of the model. If SDDP has not converged, subtract its lower bound; the difference then also contains the convergence gap. The gap between a planning model and its implementation is measured in a similar way in \cite{Brigatto,Rosemberg}.
 
-\paragraph{What this does not give.}
+\paragraph{Limitations.}
 \begin{itemize}
-\item With convex but nonlinear costs the optimum can fall inside the hull, and the solution is no longer exact. A fully exact formulation needs integer variables \cite{SDDiP}.
+\item With convex but nonlinear costs the optimum can fall inside the hull, and the solution is no longer exact. An exact formulation then generally requires integer variables \cite{SDDiP} or another nonconvex technique.
 \item It is assumed that $x_s$ does not depend on $v$: the market does not respond to the order. One's own orders standing ahead also reduce each other's execution. Neither \eqref{eq:row} nor \eqref{eq:layers} sees this, and the bound can be violated.
 \item There are as many layers as distinct values of demand. If there are many, the breakpoints have to be thinned out, and the bound is no longer guaranteed.
-\item If an order stands for several periods, its execution depends on history. The state is then tied to a node of the tree, and cuts cannot be shared between nodes of the same stage.
+\item If an order stands for several periods, its execution may depend on history, such as the queue position. Unless this history can be described by a few state variables, the state is tied to a node of the tree, and cuts cannot be shared between nodes of the same stage.
 \end{itemize}
 
-\paragraph{Verification.} Proposition \ref{st:loss}, the strict decrease in Proposition \ref{st:blind}(a), the example after it, the single-scenario bound and the exactness under full execution from Proposition \ref{st:row}, the exactness of layers at the breakpoints and the attainment of the minimum at full layers were verified in Lean~4 for rational numbers. Part \ref{st:blind}(b), the second half of the proof of Proposition \ref{st:hull} and Proposition \ref{st:multi} were not verified formally. Proposition \ref{st:row} was checked on $20\,000$ random problems and Proposition \ref{st:multi} on $300$ five-stage problems, where the equality held up to rounding errors. On $300$ random problems with one order the program gave the exact minimum; on $50$ problems with several orders the promise was not below the profit of any of $200$ trial decisions, provided that one's own orders do not interfere with one another. The exact simulator, in which they do, gave a profit above the promise for $59$ decisions out of $10\,000$.
+\paragraph{Verification.} The following steps were verified in Lean~4 for rational numbers: Proposition~\ref{st:loss}; the strict decrease in Proposition~\ref{st:blind}(a) and the example after it; the case of a common cost function; for Proposition~\ref{st:row}, the error bound in one scenario, exactness for $x\in\{0,X\}$, and the step from model error to decision loss; exactness of full layers at the breakpoints; and the fact that a linear function of ordered layers is minimized at full layers. Not formalized: the constancy in Proposition~\ref{st:blind}(a), part (b), the summation over scenarios and the bound $X/4$ in Proposition~\ref{st:row}, the second half of the proof of Proposition~\ref{st:hull}, and Proposition~\ref{st:multi}. Proposition~\ref{st:row} was checked numerically on $20\,000$ random problems, its variant with the largest profitable demand on $18\,336$, and Proposition~\ref{st:multi} on $300$ five-stage problems with a small integer grid, where the equality held up to rounding errors. On $300$ random problems with one order the program with layers gave the exact minimum; on $50$ problems with several orders its optimal value was a valid bound for each of $200$ trial decisions, provided that one's own orders do not interfere with one another. The exact simulator, in which they do, gave a profit above the in-model one for $59$ decisions out of $10\,000$.
 
 \section{How much it matters}\label{sec:num}
 
-The problems of the first two parts of this section are synthetic; the rest uses real data. The plans of the main comparisons were written before the calculations, and the problems are new, not those on which the models were tuned. The hypotheses recorded in advance concern layers at the breakpoints against layers of width $50$, against a single layer and the old algorithm, and against the right to refuse in the multistage problem; the hypotheses about real data are named in Section \ref{sec:real}. The other comparisons are descriptive. The row with limit $X_{\max}$ and layers of width $25$ were added later on the same problems. Intervals are $95\,\%$, for paired differences.
+The problems of the first two parts of this section are synthetic; the rest uses real data. The plans of the main comparisons were written before the calculations, and the problems are new, not those on which the models were tuned. The pre-specified hypotheses concern layers at the breakpoints against layers of width $50$, against a single layer and the old algorithm, and against the right to refuse in the multistage problem; the hypotheses about real data are given with the results. The other comparisons are descriptive. The secant inequality with limit $X_{\max}$ and layers of width $25$ were added later on the same problems. Intervals are $95\,\%$, for paired differences.
 
 \subsection{One decision in an order book}
 
 The setting is taken from \cite{Kis1}: ten prices, eight equally likely scenarios, a limit of $400$ on each order. The profit of a decision is computed by an exact order book simulator. Among equally good decisions the one with the smallest total volume is taken.
 
-\paragraph{Comparison with earlier models.} On $160$ problems layers at the breakpoints earn $66.20$, a single layer $57.58$, and the 2021 linear program with a penalty $29.32$. The full 2021 algorithm with corrected cuts gives from $23.34$ to $49.06$, depending on the penalty and on which of the equally good decisions is taken. The advantage over a single layer is $8.62$ $[5.14;\ 12.10]$ and hardly depends on that choice.
+\paragraph{Comparison with earlier models.} On $160$ problems layers at the breakpoints earn $66.20$, a single layer $57.58$, and the 2021 linear program with a penalty $29.32$. The full 2021 algorithm with corrected cuts gives from $23.34$ to $49.06$, depending on the penalty and on which of the equally good decisions is taken. The advantage over a single layer is $8.62$ $[5.14, 12.10]$ and hardly depends on that choice.
 
 \paragraph{Price moving against the order.} After the market orders, the price at which the position is closed shifts by $\gamma$ for every $100$ units of net buying volume. The number $\gamma$ sets the strength of adverse selection: at $\gamma=1$ the average shift is about $0.76$ of the half-spread. Results on $200$ problems are in Table~\ref{tab:adv} and Fig.~\ref{fig:adv}.
 
@@ -193,17 +202,17 @@ Best decision found & 87.28 & 59.34 & 43.60 & 27.90\\
 Layers at the breakpoints & 76.28 & 53.07 & 39.81 & 24.97\\
 Layers of width 25 & 75.37 & 51.97 & 38.38 & 23.66\\
 Layers of width 50 & 73.22 & 49.26 & 35.30 & 20.45\\
-One row \eqref{eq:row}, limit $X_{\max}$ & 74.54 & 50.98 & 36.67 & 21.87\\
-The same row, limit $\bar V=400$ & 77.78 & 42.20 & 17.00 & $-13.75$\\
+Secant inequality \eqref{eq:row}, limit $X_{\max}$ & 74.54 & 50.98 & 36.67 & 21.87\\
+The same inequality, limit $\bar V=400$ & 77.78 & 42.20 & 17.00 & $-13.75$\\
 Single layer & 68.32 & 37.42 & 23.91 & 11.27\\
 Right to refuse, $F\le v$, $F\le x$ & 74.24 & 21.10 & $-29.70$ & $-128.76$\\
 \midrule
-\emph{Promise} of the model with the right to refuse & 179.64 & 171.56 & 166.76 & 165.84\\
-\emph{Promise} of one row, limit $X_{\max}$ & 103.77 & 75.14 & 57.51 & 39.45\\
-\emph{Promise} of layers at the breakpoints & 96.04 & 67.02 & 49.34 & 31.24\\
+\emph{In-model profit}, right to refuse & 179.64 & 171.56 & 166.76 & 165.84\\
+\emph{In-model profit}, secant inequality, $X_{\max}$ & 103.77 & 75.14 & 57.51 & 39.45\\
+\emph{In-model profit}, layers at the breakpoints & 96.04 & 67.02 & 49.34 & 31.24\\
 \bottomrule
 \end{tabular}
-\caption{Average profit on 200 problems. The upper part is the exact result of the chosen decision, the lower part is what the model itself promises. The best decision was found by local search from the decisions of all models, so it is a lower estimate of the optimum.}
+\caption{Average profit on 200 problems. The upper part is the exact result of the chosen decision, the lower part is the in-model profit. The best decision was found by local search from the decisions of all models, so it is a lower estimate of the optimum.}
 \label{tab:adv}
 \end{table}
 
@@ -218,27 +227,27 @@ Right to refuse, $F\le v$, $F\le x$ & 74.24 & 21.10 & $-29.70$ & $-128.76$\\
 \addplot[serB,line width=1.2pt,mark=*,mark size=1.8pt] coordinates {(0,74.24)(0.5,21.10)(1,-29.70)(2,-128.76)};
 \addplot[serA,dashed,line width=1.2pt] coordinates {(0,96.04)(0.5,67.02)(1,49.34)(2,31.24)};
 \addplot[serA,line width=1.2pt,mark=square*,mark size=1.7pt] coordinates {(0,76.28)(0.5,53.07)(1,39.81)(2,24.97)};
-\node[font=\footnotesize,anchor=south] at (axis cs:1.35,167) {right to refuse: promised};
+\node[font=\footnotesize,anchor=south] at (axis cs:1.35,167) {right to refuse: in-model};
 \node[font=\footnotesize,anchor=east] at (axis cs:1.42,-83) {right to refuse: actual};
-\node[font=\footnotesize,anchor=south west] at (axis cs:0.62,64) {breakpoint layers: promised};
+\node[font=\footnotesize,anchor=south west] at (axis cs:0.62,64) {breakpoint layers: in-model};
 \node[font=\footnotesize,anchor=north] at (axis cs:1.62,-4) {breakpoint layers: actual};
 \end{axis}
 \end{tikzpicture}
-\caption{Promised and actual profit. The model with the right to refuse promises almost the same whatever the market does.}
+\caption{In-model and actual profit. The in-model profit of the right to refuse is almost the same whatever the market does.}
 \label{fig:adv}
 \end{figure}
 
 \begin{itemize}
-\item \emph{Without adverse selection the right to refuse hardly spoils decisions.} At $\gamma=0$ the difference from layers at the breakpoints is $2.05$ $[-1.35;\ 5.45]$, that is, not established. Only the promise is inflated: $180$ instead of $74$. So the bad decisions of the 2021 model were caused mainly by the penalty for breaking the queue, not by the right to refuse.
-\item \emph{With adverse selection decisions fall apart.} At $\gamma=2$ the model with the right to refuse promises $166$ and loses $129$. Its average volume falls only from $401$ to $380$, while for layers at the breakpoints it falls from $237$ to $82$. This agrees with Proposition \ref{st:blind}: almost every problem still has profitable scenarios.
-\item \emph{One row removes almost all of the harm} if the limit is chosen correctly. At $\gamma=2$ it raises the result from $-128.76$ to $21.87$. With the general limit of $400$ the same row gives $-13.75$: here no more than $220$ units ever reached an order.
-\item \emph{Layers at the breakpoints add a little more.} They beat one row by $1.8$--$3.1$, layers of width $25$ by $0.9$--$1.4$ and layers of width $50$ by $3.1$--$4.5$. All intervals are above zero. They recover $87$--$91\,\%$ of the best profit found.
-\item \emph{The promise of breakpoint layers is still too high,} by $6$--$20$. Moreover, in $105$ cases out of $800$ it is below the best profit found. The reason is one's own orders, which reduce each other's execution: in a separate check on $50$ problems without this influence it never happened.
+\item \emph{Without adverse selection the right to refuse hardly distorts decisions.} At $\gamma=0$ the difference from layers at the breakpoints is $2.05$ $[-1.35, 5.45]$, that is, not established. Only the in-model profit is inflated: $180$ against the actual $74$. So the bad decisions of the 2021 model were caused mainly by the penalty for violating queue priority, not by the right to refuse.
+\item \emph{With adverse selection decisions deteriorate sharply.} At $\gamma=2$ the model with the right to refuse expects a profit of $166$ and loses $129$. Its average volume falls only from $401$ to $380$, while for layers at the breakpoints it falls from $237$ to $82$. This agrees with Proposition \ref{st:blind}: almost every problem still has profitable scenarios.
+\item \emph{The secant inequality removes almost all of the harm} if the limit is chosen correctly. At $\gamma=2$ it raises the result from $-128.76$ to $21.87$. With the general limit of $400$ the same inequality gives $-13.75$: here no more than $220$ units ever reached an order.
+\item \emph{Layers at the breakpoints add a little more.} They beat the secant inequality by $1.8$--$3.1$, layers of width $25$ by $0.9$--$1.4$ and layers of width $50$ by $3.1$--$4.5$. All intervals are above zero. They recover $87$--$91\,\%$ of the best profit found.
+\item \emph{The in-model profit of breakpoint layers is still too high,} by $6$--$20$. Moreover, in $105$ cases out of $800$ it is below the best profit found. The reason is one's own orders, which reduce each other's execution: in a separate check on $50$ problems without this influence it never happened.
 \end{itemize}
 
 \subsection{A multistage problem: hydropower reserve}
 
-This problem has eight stages. A plant with a reservoir sells energy at a random price and offers a reserve $v\le10$ for the next stage. It is paid at once for every unit of reserve. Then a call $x\in\{0,3,10\}$ arrives, and the plant must deliver $\min(v,x)$ at a fixed price. With probability $c$ the call is the larger the higher the market price; otherwise it is independent of the price. We took $20$ random sets of conditions.
+This problem has eight stages. A plant with a reservoir sells energy at a random price and offers a reserve $v\le10$ for the next stage. It is paid at once for every unit of reserve. Then an activation $x\in\{0,3,10\}$ arrives, and the plant must deliver $\min(v,x)$ at a fixed price. With probability $c$ the activation is the larger the higher the market price; otherwise it is independent of the price. We took $20$ random instances.
 
 All models were solved by SDDP with $100$ iterations. Each policy was evaluated with forced execution on the same $400$ paths. For comparison the problem was solved exactly by dynamic programming on an integer grid.
 
@@ -252,18 +261,18 @@ Model & $c=0$ & $c=0.5$ & $c=1$ & $c=0$ & $c=0.5$ & $c=1$\\
 \midrule
 Exact solution & 0 & 0 & 0 & 8.06 & 5.17 & 1.59\\
 Right to refuse & 0.78 & 2.63 & 6.05 & 10.00 & 10.00 & 10.00\\
-One row \eqref{eq:row} & 0.07 & 0.02 & 0.03 & 7.89 & 4.98 & 1.61\\
+Secant inequality \eqref{eq:row} & 0.07 & 0.02 & 0.03 & 7.89 & 4.98 & 1.61\\
 Single layer & 0.03 & 0.07 & 0.15 & 8.05 & 5.39 & 1.99\\
 Layers at the breakpoints & 0.03 & 0.03 & 0.03 & 8.07 & 5.19 & 1.62\\
 \bottomrule
 \end{tabular}
-\caption{Hydropower reserve, averages over 20 sets of conditions. The loss is measured from the exact solution on the same paths.}
+\caption{Hydropower reserve, averages over 20 instances. The loss is measured from the exact solution on the same paths.}
 \label{tab:hydro}
 \end{table}
 
-The model with the right to refuse always offers the whole reserve (Table~\ref{tab:hydro}). It has to: the reserve is paid for, and refusal costs it nothing. What matters is therefore not the loss itself but its size. At $c=1$ layers at the breakpoints are better by $360$ $[221;\ 500]$, and in all $20$ sets; the profit of the exact solution is $5718$ on average. In the worst set the loss reaches $15\,\%$. Even without a link between call and price, at $c=0$, the difference is $43$ $[9;\ 76]$. The likely reason is that price and inflow still vary between scenarios and are revealed together with the call.
+The model with the right to refuse always offers the whole reserve (Table~\ref{tab:hydro}). It has to: the reserve is paid for, and refusal costs it nothing. What matters is therefore not the loss itself but its size. At $c=1$ layers at the breakpoints are better by $360$ $[221, 500]$, and in all $20$ instances; the profit of the exact solution is $5718$ on average. In the worst instance the loss reaches $15\,\%$. Even when the activation is independent of the price, at $c=0$, the difference is $43$ $[9, 76]$. This is expected: the offered volume itself earns a payment, which is the second source of harm in Section~\ref{sec:when}. In addition, price and inflow are revealed together with the activation.
 
-For one row and for layers at the breakpoints the promised profit was never below the exact optimum, as it should be for a valid bound. For a single layer it was below in $6$ cases out of $60$, because a single layer is an approximation and not a bound. An advantage of breakpoints over one row or over a single layer is not established here: all three are close to the exact solution. On two sets the bound was checked against the SDDP.jl package \cite{SDDPjl}; the relative discrepancy is at most $4\cdot10^{-4}$.
+For the secant inequality and for layers at the breakpoints the in-model profit was never below the exact optimum, as it should be for a valid bound. For a single layer it was below in $6$ cases out of $60$, because a single layer is an approximation and not a bound. An advantage of breakpoints over the secant inequality or over a single layer is not established here: all three are close to the exact solution. This is not surprising: with $x\in\{0,3,10\}$ the secant inequality and the layers differ only in that the layers force the same execution in all outcomes with $x=3$. On two instances the bound was checked against the SDDP.jl package \cite{SDDPjl}; the relative discrepancy is at most $4\cdot10^{-4}$.
 
 \subsection{Cryptocurrency order books: 48 dates}\label{sec:lob}
 
@@ -275,55 +284,55 @@ On an exchange the price moves against an executed order, so by Section~\ref{sec
 \toprule
  & & \multicolumn{3}{c}{Rule A} & \multicolumn{3}{c}{Rule B}\\
 \cmidrule(lr){3-5}\cmidrule(l){6-8}
- & Days & Refusal & Row & Harm & Refusal & Row & Harm\\
+ & Days & Refusal & Secant & Loss & Refusal & Secant & Loss\\
 \midrule
-Bybit BTCUSD & 48 & $-$7.8 & $-$0.07 & 7.8 [6.5; 9.0] & $-$9.0 & $-$0.02 & 9.0 [7.6; 10.3]\\
-Bybit ETHUSD & 46 & $-$9.5 & $-$0.19 & 9.3 [7.5; 11.1] & $-$11.8 & $-$0.02 & 11.8 [9.7; 13.8]\\
-Bybit XRPUSD & 48 & $-$10.5 & $-$0.31 & 10.2 [6.5; 13.9] & $-$13.5 & $-$0.07 & 13.4 [7.2; 19.6]\\
-BitMEX XBTUSD & 46 & $-$8.4 & $-$0.10 & 8.3 [6.9; 9.8] & $-$10.1 & $-$0.03 & 10.1 [8.3; 11.8]\\
-BitMEX ETHUSD & 46 & $-$8.8 & $-$0.21 & 8.6 [7.1; 10.0] & $-$11.9 & $-$0.02 & 11.9 [9.8; 14.1]\\
+Bybit BTCUSD & 48 & $-$7.8 & $-$0.07 & 7.8 [6.5, 9.0] & $-$9.0 & $-$0.02 & 9.0 [7.6, 10.3]\\
+Bybit ETHUSD & 46 & $-$9.5 & $-$0.19 & 9.3 [7.5, 11.1] & $-$11.8 & $-$0.02 & 11.8 [9.7, 13.8]\\
+Bybit XRPUSD & 48 & $-$10.5 & $-$0.31 & 10.2 [6.5, 13.9] & $-$13.5 & $-$0.07 & 13.4 [7.2, 19.6]\\
+BitMEX XBTUSD & 46 & $-$8.4 & $-$0.10 & 8.3 [6.9, 9.8] & $-$10.1 & $-$0.03 & 10.1 [8.3, 11.8]\\
+BitMEX ETHUSD & 46 & $-$8.8 & $-$0.21 & 8.6 [7.1, 10.0] & $-$11.9 & $-$0.02 & 11.9 [9.8, 14.1]\\
 \midrule
-All & 234 & $-$9.0 & $-$0.18 & 8.8 [7.1; 10.5] & $-$11.3 & $-$0.03 & 11.2 [8.9; 13.5]\\
+All & 234 & $-$9.0 & $-$0.18 & 8.8 [7.1, 10.5] & $-$11.3 & $-$0.03 & 11.2 [8.9, 13.5]\\
 \bottomrule
 \end{tabular}
-\caption{Average profit per one-minute window for all ten orders together, in basis points of the size limit of one order. Harm is how much the right to refuse is worse than row \eqref{eq:row}, with a $95\,\%$ interval in brackets; one observation is one date.}
+\caption{Average profit per one-minute window for all ten orders together, in basis points of the size limit of one order. Loss is how much the right to refuse is worse than the secant inequality \eqref{eq:row}, with a $95\,\%$ interval in brackets; one observation is one date.}
 \label{tab:lob}
 \end{table}
 \begin{itemize}
-\item \emph{The right to refuse was worse than the row on all $234$ contract-days} under both rules, with $p<0.001$ on every contract (Table~\ref{tab:lob}). It promised a profit of $8.7$ and $3.7$ and suffered a loss of $9.0$ and $11.3$. In practice such a model almost always posts the full volume: there is almost always a profitable scenario, as Proposition~\ref{st:blind} says.
-\item \emph{The row removes $98.0$ and $99.7\,\%$ of the harm by almost ceasing to trade.} It makes no profit: not trading would give zero, while the row gives $-0.18$ and $-0.03$. Layers do not differ from the row.
-\item \emph{Why the row is enough.} Losing trades are executed almost in full here: weighted by loss, for more than $99\,\%$ of the limit on average under rule A and for $96\,\%$ under rule B. By Proposition~\ref{st:row} full execution causes no error. On $29$ contract-days (every eighth) the guarantee for the row is on average below $0.0001$ basis points per order under rule A and $0.06$ under rule B, while the bound of Proposition~\ref{st:loss} for the right to refuse is $1.87$ and $1.62$.
-\item \emph{The harm is visible before trading.} Replay both decisions on the same scenarios with forced execution and take the difference. The actual harm relates to it on average as $1.02$ $[0.98;\ 1.05]$ and $1.00$ $[0.98;\ 1.02]$, with rank correlations of $0.98$ and $0.99$. The price of the option is cruder: it is almost always above the harm (on $98\,\%$ of contract-days) and overstates it by factors of $2$ and $1.3$.
+\item \emph{The right to refuse performed worse than the secant inequality on all $234$ contract-days} under both rules, with $p<0.001$ on every contract (Table~\ref{tab:lob}). Its in-model profit was $8.7$ and $3.7$, the actual result a loss of $9.0$ and $11.3$. In practice such a model almost always posts the full volume: there is almost always a profitable scenario, as Proposition~\ref{st:blind} says.
+\item \emph{The secant inequality removes $98.0$ and $99.7\,\%$ of the harm by almost ceasing to trade.} It makes no profit: not trading would give zero, while the secant inequality gives $-0.18$ and $-0.03$. Layers do not differ from the secant inequality.
+\item \emph{Why the secant inequality is enough.} In loss-making scenarios demand is close to the largest demand $X$: weighted by loss, it averages more than $99\,\%$ of $X$ under rule A and $96\,\%$ under rule B. By Proposition~\ref{st:row} a loss-making scenario causes no error when its demand reaches $X$. On $29$ contract-days (every eighth) the bound for the secant inequality is on average below $0.0001$ basis points per order under rule A and $0.06$ under rule B, while the bound of Proposition~\ref{st:loss} for the right to refuse is $1.87$ and $1.62$.
+\item \emph{The harm is visible before trading.} Replay both decisions on the same scenarios with forced execution and take the difference. The actual harm relates to it on average as $1.02$ $[0.98, 1.05]$ and $1.00$ $[0.98, 1.02]$, with rank correlations of $0.98$ and $0.99$. The price of the option is cruder: it is almost always above the harm (on $98\,\%$ of contract-days) and overstates it by factors of $2$ and $1.3$.
 \item \emph{The size of the harm depends on the conditions:} from $0.6$ basis points with a $10$-second window and an exchange rebate of $2.5$ to $38$ when positions are closed at the market with ordinary fees.
-\item \emph{The row helps only if the scenarios keep the link between volume and price.} If they are shuffled between scenarios, it loses $7.7$ and $9.2$.
+\item \emph{The secant inequality helps only if the scenarios keep the link between volume and price.} If they are shuffled between scenarios, it loses $7.7$ and $9.2$.
 \end{itemize}
 
-All nine hypotheses of the plan were confirmed. The conclusions concern cryptocurrency contracts. In the calculation the market does not react to orders. Earlier calculations on three other days \cite{Kis1} made no profit either.
+All nine pre-specified hypotheses were confirmed. The conclusions concern cryptocurrency contracts. In the calculation the market does not react to orders. Earlier calculations on three other days \cite{Kis1} made no profit either.
 
-\subsection{Reserve markets: the price of a call and the price of a shortfall}\label{sec:real}
+\subsection{Reserve markets: the activation price and the cost of non-delivery}\label{sec:real}
 
-Here the harm is determined by two things: who sets the price of a call and what a shortfall costs.
+Here the harm is determined by two things: who sets the activation price and what non-delivery costs.
 
-\paragraph{Denmark, 2009--2022.} A hypothetical storage plant with a capacity of $100$~MW and storage of $10$ or $40$ hours sells energy for the next day every day and promises up to $50$~MW of reserve. The executed volume is $\min(v,x)$, where $x$ is the volume called in the area, so the plant is assumed to be first in the queue. A shortfall is bought back at the market. Prices, calls and capacity payments are real \cite{Energinet}; there are two areas. The model looks six days ahead, the price is predicted by the average of the last $28$ days, and call scenarios are taken from the last $56$. The problem is solved by dynamic programming on a grid, not by SDDP. The contract is hypothetical: calls are paid at the average spot price of the previous year. In the second variant they are paid at the market price.
+\paragraph{Denmark, 2009--2022.} A hypothetical storage plant with a capacity of $100$~MW and storage of $10$ or $40$ hours sells energy for the next day every day and promises up to $50$~MW of reserve. The executed volume is $\min(v,x)$, where $x$ is the volume activated in the area, so the plant is assumed to be first in the queue. Undelivered energy is bought back at the market. Prices, activations and capacity payments are real \cite{Energinet}; there are two areas. The model looks six days ahead, the price is predicted by the average of the last $28$ days, and activation scenarios are taken from the last $56$. The problem is solved by dynamic programming on a grid, not by SDDP. The contract is hypothetical: activations are paid at the average spot price of the previous year. In the second variant they are paid at the market price.
 
 \begin{table}[!ht]
 \centering\small\setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}llrr@{}}
 \toprule
-Payment for a call & Shortfall & Loss, \% & Years with a loss\\
+Activation price & Non-delivery & Loss, \% & Years with a loss\\
 \midrule
-Last year's contract price & bought at the market & 3.84 [0.90; 6.78] & 14 of 14\\
-Market price & bought at the market & $-0.05$ [$-0.11$; 0.02] & 5 of 14\\
+Last year's contract price & bought at the market & 3.84 [0.90, 6.78] & 14 of 14\\
+Market price & bought at the market & $-0.05$ [$-0.11$, 0.02] & 5 of 14\\
 \midrule
-Market price & plus DKK $375$ per MWh & 3.36 [1.57; 5.16] & 14 of 14\\
-Market price & plus DKK $750$ per MWh & 8.74 [4.18; 13.29] & 14 of 14\\
-28-day average & bought at the market & 2.93 [1.03; 4.82] & 14 of 14\\
-Contract price $\times1.5$ & bought at the market & 1.14 [0.00; 2.28] & 11 of 14\\
-Contract price, one fifth of calls & bought at the market & 1.27 [0.23; 2.31] & 11 of 14\\
-Contract price, purchase days only & bought at the market & 3.73 [0.75; 6.71] & 12 of 14\\
+Market price & plus DKK $375$ per MWh & 3.36 [1.57, 5.16] & 14 of 14\\
+Market price & plus DKK $750$ per MWh & 8.74 [4.18, 13.29] & 14 of 14\\
+28-day average & bought at the market & 2.93 [1.03, 4.82] & 14 of 14\\
+Contract price $\times1.5$ & bought at the market & 1.14 [0.00, 2.28] & 11 of 14\\
+Contract price, one fifth of activations & bought at the market & 1.27 [0.23, 2.31] & 11 of 14\\
+Contract price, purchase days only & bought at the market & 3.73 [0.75, 6.71] & 12 of 14\\
 \bottomrule
 \end{tabular}
-\caption{Denmark, 2009--2022. Percentage of profit lost by the right to refuse against row \eqref{eq:row}. Averages over two areas and two storage sizes, years weighted equally, intervals from the Student distribution. The first two lines are hypotheses of the plan; the rest was added after a review. DKK $375$ and $750$ are about $50$ and $100$ euros.}
+\caption{Denmark, 2009--2022. Percentage of profit lost by the right to refuse against the secant inequality \eqref{eq:row}. Averages over two areas and two storage sizes, years weighted equally, intervals from the Student distribution. The first two lines are pre-specified hypotheses; the rest was added after a review. DKK $375$ and $750$ are about $50$ and $100$ euros.}
 \label{tab:dk}
 \end{table}
 
@@ -339,76 +348,86 @@ Contract price, purchase days only & bought at the market & 3.73 [0.75; 6.71] & 
 \end{figure}
 
 \begin{itemize}
-\item \emph{With an imposed price there is harm,} $p=0.007$, but it is uneven: in four years it is at most $0.5\,\%$, in $2010$ almost $19\,\%$ (Fig.~\ref{fig:dk}). In the western area the loss is $6.4\,\%$ $[0.5;\ 12.2]$, in the eastern one $1.3\,\%$ $[-0.1;\ 2.8]$, that is, not established. Taken separately, there was a loss in $44$ cases out of $56$.
-\item \emph{The row removes almost all of the loss:} it is behind the exact solution by $0.03\,\%$ $[-0.04;\ 0.09]$.
-\item \emph{At the market price there is no harm as long as a shortfall is free.} The plant buys back what is missing at the same price it receives, so refusal costs nothing in reality. Once undelivered energy carries a surcharge, the harm returns in every year.
-\item \emph{An outdated price is not the only cause.} If the contract price is updated every day, the harm remains: $2.9\,\%$ $[1.0;\ 4.8]$, in all $14$ years. Calls come in expensive hours. A markup of one half reduces it to $1.1\,\%$ $[0.0;\ 2.3]$.
-\item \emph{The queue matters.} If only one fifth of the calls reaches the plant, the loss is $1.3\,\%$ $[0.2;\ 2.3]$. In the eastern area reserve was rarely bought before $2021$; selling it only on purchase days hardly changes the result.
+\item \emph{With an exogenous contract price there is harm,} $p=0.007$, but it is uneven: in four years it is at most $0.5\,\%$, in $2010$ almost $19\,\%$ (Fig.~\ref{fig:dk}). In the western area the loss is $6.4\,\%$ $[0.5, 12.2]$, in the eastern one $1.3\,\%$ $[-0.1, 2.8]$, that is, not established. Taken separately, there was a loss in $44$ cases out of $56$.
+\item \emph{The secant inequality removes almost all of the loss:} it is behind the exact solution by $0.03\,\%$ $[-0.04, 0.09]$.
+\item \emph{At the market price no harm is found as long as non-delivery is free.} The plant buys back what is missing at the same price it receives, so refusal costs nothing in reality. Once undelivered energy carries a surcharge, the harm returns in every year.
+\item \emph{An outdated price is not the only cause.} If the contract price is updated every day, the harm remains: $2.9\,\%$ $[1.0, 4.8]$, in all $14$ years. Activations come in expensive hours. A markup of one half reduces it to $1.1\,\%$ $[0.0, 2.3]$.
+\item \emph{The queue matters.} If only one fifth of the activations reaches the plant, the loss is $1.3\,\%$ $[0.2, 2.3]$. In the eastern area reserve was rarely bought before $2021$; selling it only on purchase days hardly changes the result.
 \item \emph{A sign of the same year, not a forecast.} The price of the option, computed every day before the decision and summed over the year, is related to the harm of that same year: the rank correlation over $28$ area-years is $0.55$, $p=0.002$. It rests on the western area and does not predict the harm of the next year ($0.17$). The replay of Proposition~\ref{st:multi} was not done for this problem.
 \end{itemize}
 
-\paragraph{Germany, 2015--2018: real contracts.} Until July $2018$ secondary reserve was bought by the week. All accepted bids were published: volume, capacity payment and an energy price fixed for the week \cite{Regelleistung}. They are called from cheap to expensive, like a queue on an exchange. A supplier divides $100$~MW among $20$ places in the queue. Execution equals $\min(v,\max(0,X-Q))$, where $X$ is the called volume \cite{Netztransparenz} and $Q$ is the real volume of bids ahead. Delivered energy is replaced at the spot price of the hour. The supplier's own cheaper bids are not counted in the queue. Over the $96$ weeks with both bids and calls (calls for February--October $2016$ are not published), the right to refuse lost $0.17\,\%$ $[-0.40;\ 0.76]$. That the loss is below $1\,\%$ is established with $p=0.007$. The supplier sets the price and adds a margin, so losing calls are few. For daytime upward reserve alone the loss is $2.4\,\%$ $[-1.3;\ 6.8]$, and the $1\,\%$ threshold is not established there.
+\paragraph{Germany, 2015--2018: real contracts.} Until July $2018$ secondary reserve was bought by the week. All accepted bids were published: volume, capacity payment and an energy price fixed for the week \cite{Regelleistung}. They are activated from cheap to expensive, like a queue on an exchange. A supplier divides $100$~MW among $20$ places in the queue. Execution equals $\min(v,\max(0,X-Q))$, where $X$ is the activated volume \cite{Netztransparenz} and $Q$ is the real volume of bids ahead. Delivered energy is replaced at the spot price of the hour. The supplier's own cheaper bids are not counted in the queue. Over the $96$ weeks with both bids and activations (those for February--October $2016$ are not published), the right to refuse lost $0.17\,\%$ $[-0.40, 0.76]$. That the loss is below $1\,\%$ is established with $p=0.007$. The supplier sets the price and adds a margin, so loss-making activations are few. For daytime upward reserve alone the loss is $2.4\,\%$ $[-1.3, 6.8]$, and the $1\,\%$ threshold is not established there.
 
 All plans were written before the test periods were calculated but were not registered externally. The $p$ values are one-sided and Holm-adjusted within each plan.
 
 \section{Conclusions}
 
 \begin{enumerate}
-\item Before replacing $F=\min(v,x)$ by inequalities, check whether execution can actually be declined. If it cannot, look for the sources of harm: costs revealed together with execution, a payment for the volume itself and the price of a shortfall.
-\item Do not judge a model by its promise. Replay its decision on the same scenarios with forced execution and compare it with the model with row \eqref{eq:row}. On the cryptocurrency contracts this difference matched the actual harm on average.
-\item The cheapest remedy is row \eqref{eq:row} with the largest possible demand in the denominator. Layers at the breakpoints give a tighter bound but add state variables. The row is exact when losing trades are executed in full, and on real data it was enough. Start with it. In both cases the problem stays linear. The lower bound on cost is valid if one's own orders do not interfere with one another and do not move the market, and if the limit in the row is chosen with regard to the payment for volume.
-\item Do not replace the row by a bonus for execution: it changes the goal, and correcting only the intercept spoils the cuts.
+\item Before replacing $F=\min(v,x)$ by inequalities, check whether execution can actually be declined. If it cannot, look for the sources of harm: costs revealed together with execution, a payment for the volume itself and the cost of non-delivery.
+\item Do not judge a model by its in-model profit. Re-evaluate its decision on the same scenarios with forced execution and compare it with the model with the secant inequality \eqref{eq:row}. On the cryptocurrency contracts this difference matched the actual harm on average.
+\item The cheapest remedy is the secant inequality \eqref{eq:row} with the largest possible demand in the denominator. Layers at the breakpoints give a tighter bound but add state variables. The secant inequality is exact when demand in every loss-making scenario is either zero or maximal, and on real data it was enough. Start with it. In both cases the problem stays linear. The lower bound on cost is valid if one's own orders do not interfere with one another and do not move the market, and if the limit in the secant inequality is chosen with regard to the payment for the volume.
+\item Do not replace the inequality by a bonus for execution: it changes the goal, and correcting only the intercept spoils the cuts.
 \end{enumerate}
 
-\paragraph{What we do not know.} The literature search was mostly in English, and some journals are closed. The works on traffic \cite{Carey,Doan,Ziliaskopoulos} are known to us from abstracts and secondary sources, and \cite{Shinde} from the first author's dissertation. Deng's work \cite{Deng} on convexity of functions with a minimum is known to us only from its abstract: in December 2026 the text was not on the site. The Danish storage plant and its fixed-price contract are hypothetical, and orders do not move the market. We did not investigate how common contracts with an imposed price are.
+\paragraph{What we do not know.} The literature search was mostly in English, and some journals are closed. The works on traffic \cite{Carey,Doan,Ziliaskopoulos} are known to us from abstracts and secondary sources, and \cite{Shinde} from the first author's dissertation. We know \cite{Brigatto,Cerisola,Ciarallo,Croxton,Padberg} from their abstracts and \cite{McCormick} from secondary sources. The Danish storage plant and its fixed-price contract are hypothetical, and orders do not move the market. We did not investigate how common contracts with an exogenous activation price are.
 
-\paragraph{Code and assistance.} Programs, comparison plans and formal proofs are at \url{https://github.com/ilyakz/sddp-hft}. The calculations, the literature search and the verification of proofs were done with the help of Claude Code (Anthropic). The author is responsible for the content.
+\paragraph{Code and assistance.} Programs, comparison plans and formal proofs are at \url{https://github.com/ilyakz/sddp-hft}. The author set the task and took the decisions. The text, the propositions and their proofs, the programs, the calculations and the literature search were produced with the generative AI tool Claude Code (Anthropic); parts of them were checked by separate AI reviewers with their own programs. The author is responsible for the content.
 
 \section*{Appendix. Additional checks}
 
-\paragraph{Planning many steps ahead.} In the same Danish problem with market payment, the multistage model was compared with simple rules. As planned, against a rule chosen on $2025$, the gain is $6.7\,\%$ $[3.4;\ 10.1]$. A review showed that this rule is weak. Against the best of four rules in the previous year it gains $4.1\,\%$ $[2.4;\ 5.9]$. The whole gain comes from $40$ hours of storage: $8.7\,\%$ $[5.9;\ 11.6]$, in all $14$ years. With $10$ hours there is no advantage.
+\paragraph{Planning many steps ahead.} In the same Danish problem with market payment, the multistage model was compared with simple rules. As planned, against a rule chosen on $2025$, the gain is $6.7\,\%$ $[3.4, 10.1]$. A review showed that this rule is weak. Against the best of four rules in the previous year it gains $4.1\,\%$ $[2.4, 5.9]$. The whole gain comes from $40$ hours of storage: $8.7\,\%$ $[5.9, 11.6]$, in all $14$ years. With $10$ hours there is no advantage.
 
-\paragraph{Forecasts.} On the same storage plant we tested a price forecast based on weather: ridge regression on forecasts of wind, sun and temperature published before the decision \cite{OpenMeteo}. Over $354$ days of $2026$ it added $8.9\,\%$ of profit $[3.4;\ 14.6]$ over the 28-day average, of which weather gives $5.1\,\%$ $[2.6;\ 7.7]$. A forecast does not cure the right to refuse. With $10$ hours of storage it took $19\,\%$ of profit at last year's contract price and $5.8\,\%$ $[3.6;\ 8.3]$ at a price updated daily.
+\paragraph{Forecasts.} On the same storage plant we tested a price forecast based on weather: ridge regression on forecasts of wind, sun and temperature published before the decision \cite{OpenMeteo}. Over $354$ days of $2026$ it added $8.9\,\%$ of profit $[3.4, 14.6]$ over the 28-day average, of which weather gives $5.1\,\%$ $[2.6, 7.7]$. A forecast does not cure the right to refuse. With $10$ hours of storage it took $19\,\%$ of profit at last year's contract price and $5.8\,\%$ $[3.6, 8.3]$ at a price updated daily.
 
-\paragraph{Initial public offerings.} An application for shares in an initial public offering is also filled up to $\min(v,x)$: in good offerings you receive little, in bad ones everything you asked for. This is the winner's curse \cite{Rock}. In India from January $2021$ to May $2026$ ($363$ offerings \cite{IPO}) the average return at the opening of trading was $20.0\,\%$, and $4.6\,\%$ when weighted by the share actually received; the difference is $15.4$ percentage points $[11.0;\ 19.6]$. We reconstructed the received share from demand. Errors in the data were corrected after the first run. The right to refuse inflates the promise, but harm to decisions is not established: shares that are handed out in full returned about zero on average, not a loss.
+\paragraph{Initial public offerings.} An application for shares in an initial public offering is also filled up to $\min(v,x)$: in good offerings you receive little, in bad ones everything you asked for. This is the winner's curse \cite{Rock}. In India from January $2021$ to May $2026$ ($363$ offerings \cite{IPO}) the average return at the opening of trading was $20.0\,\%$, and $4.6\,\%$ when weighted by the share actually received; the difference is $15.4$ percentage points $[11.0, 19.6]$. We reconstructed the received share from demand. Errors in the data were corrected after the first run. The right to refuse inflates the in-model profit, but harm to decisions is not established: shares that are handed out in full returned about zero on average, not a loss.
 
-\paragraph{Entry with two orders.} A coin is bought and a future on it is sold at the same time with limit orders. On one-minute Binance candles (four coins, $12$ periods of $10$ days in $2024$--$2026$) the entry cost $17.0$ basis points at the market, $15.1$ with the row and $16.0$ with the right to refuse; the difference is $0.90$ $[0.46;\ 1.39]$.
+\paragraph{Entry with two orders.} A coin is bought and a future on it is sold at the same time with limit orders. On one-minute Binance candles (four coins, $12$ periods of $10$ days in $2024$--$2026$) the entry cost $17.0$ basis points at the market, $15.1$ with the secant inequality and $16.0$ with the right to refuse; the difference is $0.90$ $[0.46, 1.39]$.
 
-\paragraph{Sweden and convergence of SDDP.} A hypothetical hydropower plant in four Swedish districts pointed the same way on $295$ days of $2026$: a loss of $1.05\,\%$ $[0.34;\ 1.90]$ at a fixed price \cite{Mimer}. Almost all of it fell in the last weeks, and without the last $30$ days it is not established. On this problem we also ran SDDP itself. After $240$ iterations the promises of the layers and of row \eqref{eq:row} were still $0.6$--$1.6\,\%$ above the exact optimum. No advantage of the layers is visible. In district SE2 with one day of storage the model with the right to refuse loses $5.1\,\%$ when solved exactly but only $1.3\,\%$ in SDDP after $400$ iterations: an unconverged SDDP partly hides the harm.
+\paragraph{Sweden and convergence of SDDP.} A hypothetical hydropower plant in four Swedish districts pointed the same way on $295$ days of $2026$: a loss of $1.05\,\%$ $[0.34, 1.90]$ at a fixed price \cite{Mimer}. Almost all of it fell in the last weeks, and without the last $30$ days it is not established. On this problem we also ran SDDP itself. After $240$ iterations the in-model values of the layers and of the secant inequality \eqref{eq:row} were still $0.6$--$1.6\,\%$ above the exact optimum. No advantage of the layers is visible. In district SE2 with one day of storage the model with the right to refuse loses $5.1\,\%$ when solved exactly but only $1.3\,\%$ in SDDP after $400$ iterations: an unconverged SDDP partly hides the harm.
 
 \begin{thebibliography}{99}\small
 \bibitem{Kis1} Kisselyov I. Linearizing limit order execution in SDDP: an error and its correction. 2026. \url{https://github.com/ilyakz/sddp-hft/tree/main/paper/first-version}.
 \bibitem{Akersveen} Akersveen S., Graabak J. A Multistage Stochastic Optimization Model for Trading on the German Intraday Power Market: Master's thesis. Trondheim: NTNU, 2018. Appendix A, p.~142.
-\bibitem{Carey} Carey M. Optimal Time-Varying Flows on Congested Networks. Operations Research. 1987. Vol.~35, No.~1. P.~58--69.
-\bibitem{ChenGaoPang} Chen X., Gao X., Pang Z. Preservation of Structural Properties in Optimization with Decisions Truncated by Random Variables and Its Applications. Operations Research. 2018. Vol.~66, No.~2. P.~340--357.
-\bibitem{ChenGao} Chen X., Gao X. Technical Note---Stochastic Optimization with Decisions Truncated by Positively Dependent Random Variables. Operations Research. 2019. Vol.~67, No.~5. P.~1321--1327.
-\bibitem{Deng} Deng T. Conditionally Additive Convexity (former title: Conditional Convexity and Its Applications). SSRN 5057000. 2025.
-\bibitem{Doan} Doan K., Ukkusuri S.V. On the holding-back problem in the cell transmission based dynamic traffic assignment models. Transportation Research Part B. 2012. Vol.~46, No.~9. P.~1218--1238.
-\bibitem{SDDPjl} Dowson O., Kapelevich L. SDDP.jl: A Julia Package for Stochastic Dual Dynamic Programming. INFORMS Journal on Computing. 2021. Vol.~33, No.~1. P.~27--33.
+\bibitem{Brigatto} Brigatto A., Street A., Vallad\~ao D.M. Assessing the Cost of Time-Inconsistent Operation Policies in Hydrothermal Power Systems. IEEE Transactions on Power Systems, 32(6), 4541--4550 (2017).
+\bibitem{Carey} Carey M. Optimal Time-Varying Flows on Congested Networks. Operations Research, 35(1), 58--69 (1987).
+\bibitem{Cerisola} Cerisola S., Latorre J.M., Ramos A. Stochastic dual dynamic programming applied to nonconvex hydrothermal models. European Journal of Operational Research, 218(3), 687--697 (2012).
+\bibitem{ChenGaoPang} Chen X., Gao X., Pang Z. Preservation of Structural Properties in Optimization with Decisions Truncated by Random Variables and Its Applications. Operations Research, 66(2), 340--357 (2018).
+\bibitem{ChenGao} Chen X., Gao X. Technical Note---Stochastic Optimization with Decisions Truncated by Positively Dependent Random Variables. Operations Research, 67(5), 1321--1327 (2019).
+\bibitem{Ciarallo} Ciarallo F.W., Akella R., Morton T.E. A Periodic Review, Production Planning Model with Uncertain Capacity and Uncertain Demand---Optimality of Extended Myopic Policies. Management Science, 40(3), 320--332 (1994).
+\bibitem{Croxton} Croxton K.L., Gendron B., Magnanti T.L. A Comparison of Mixed-Integer Programming Models for Nonconvex Piecewise Linear Cost Minimization Problems. Management Science, 49(9), 1268--1273 (2003).
+\bibitem{Doan} Doan K., Ukkusuri S.V. On the holding-back problem in the cell transmission based dynamic traffic assignment models. Transportation Research Part B, 46(9), 1218--1238 (2012).
+\bibitem{SDDPjl} Dowson O., Kapelevich L. SDDP.jl: A Julia Package for Stochastic Dual Dynamic Programming. INFORMS Journal on Computing, 33(1), 27--33 (2021).
+\bibitem{Ehlers} Ehlers R. Formal Verification of Piece-Wise Linear Feed-Forward Neural Networks. In: Automated Technology for Verification and Analysis, LNCS 10482, 269--286 (2017).
 \bibitem{Engmark} Engmark E., Sandven H. Stochastic multistage bidding optimisation for a Nordic hydro power producer in the post-spot markets: Master's thesis. Trondheim: NTNU, 2017. \url{https://ntnuopen.ntnu.no/ntnu-xmlui/handle/11250/2469856}.
-\bibitem{Escudero} Escudero L.F., Monge J.F., Romero Morales D., Wang J. Expected Future Value Decomposition Based Bid Price Generation for Large-Scale Network Revenue Management. Transportation Science. 2013. Vol.~47, No.~2. P.~181--197 (the 2009 preprint was read, model DEM\_P).
+\bibitem{Escudero} Escudero L.F., Monge J.F., Romero Morales D., Wang J. Expected Future Value Decomposition Based Bid Price Generation for Large-Scale Network Revenue Management. Transportation Science, 47(2), 181--197 (2013) (the 2009 preprint was read, model DEM\_P).
 \bibitem{Energinet} Energinet. Energi Data Service: RegulatingBalancePowerdata, MfrrReservesDK1, MfrrReservesDK2, Elspotprices. \url{https://www.energidataservice.dk}. Accessed 26 December 2026.
-\bibitem{Hjelmeland} Hjelmeland M.N., Zou J., Helseth A., Ahmed S. Nonconvex Medium-Term Hydropower Scheduling by Stochastic Dual Dynamic Integer Programming. IEEE Transactions on Sustainable Energy. 2019. Vol.~10, No.~1. P.~481--490.
+\bibitem{Hjelmeland} Hjelmeland M.N., Zou J., Helseth A., Ahmed S. Nonconvex Medium-Term Hydropower Scheduling by Stochastic Dual Dynamic Integer Programming. IEEE Transactions on Sustainable Energy, 10(1), 481--490 (2019).
 \bibitem{Huchette} Huchette J., Vielma J.P. Nonconvex piecewise linear functions: Advanced formulations and simple modeling tools. arXiv:1708.00050.
 \bibitem{IPO} IPO Data India. Kaggle, CC0 license. \url{https://www.kaggle.com/datasets/karanammithul/ipo-data-india-2010-2025}. Accessed 26 December 2026.
 \bibitem{Li} Li Q., Dong C., Zhuang R. Managing the Newsvendor Modeled Product System with Random Capacity and Capacity-Dependent Price. Mathematical Problems in Engineering. 2015. Article 296132.
 \bibitem{Litlabo} Litlab\o{} T., Aaslid P., Riise T.L., Haugland D. Modelling overflow using mixed integer programming in short-term hydropower scheduling. Energy Systems. 2023. DOI 10.1007/s12667-023-00602-2.
+\bibitem{LyuHicksHuchette} Lyu B., Hicks I.V., Huchette J. Building Formulations for Piecewise Linear Relaxations of Nonlinear Functions. Operations Research, 74(1), 484--499 (2026).
+\bibitem{McCormick} McCormick G.P. Computability of global solutions to factorable nonconvex programs: Part I---Convex underestimating problems. Mathematical Programming, 10(1), 147--175 (1976).
 \bibitem{Mimer} Svenska kraftn\"at. Mimer: mFRR. \url{https://mimer.svk.se}. Accessed 26 December 2026.
-\bibitem{Moller} M\"oller A., R\"omisch W., Weber K. Airline network revenue management by multistage stochastic programming. Computational Management Science. 2008. Vol.~5. P.~355--377.
-\bibitem{Moller04} M\"oller A., R\"omisch W., Weber K. A new approach to O\&D revenue management based on scenario trees. Journal of Revenue and Pricing Management. 2004. Vol.~3, No.~3. P.~265--276.
+\bibitem{Moller} M\"oller A., R\"omisch W., Weber K. Airline network revenue management by multistage stochastic programming. Computational Management Science, 5, 355--377 (2008).
+\bibitem{Moller04} M\"oller A., R\"omisch W., Weber K. A new approach to O\&D revenue management based on scenario trees. Journal of Revenue and Pricing Management, 3(3), 265--276 (2004).
 \bibitem{Mosek} MOSEK Modeling Cookbook, Section 7.1.2. \url{https://docs.mosek.com/MOSEKModelingCookbook.pdf}.
 \bibitem{Netztransparenz} Netztransparenz.de. Aktivierte aFRR, qualit\"atsgesichert. \url{https://www.netztransparenz.de}. Accessed 26 December 2026.
 \bibitem{OpenMeteo} Open-Meteo. Previous Runs API. \url{https://open-meteo.com}. Accessed 26 December 2026.
-\bibitem{Pereira} Pereira M.V.F., Pinto L.M.V.G. Multi-stage stochastic optimization applied to energy planning. Mathematical Programming. 1991. Vol.~52. P.~359--375.
+\bibitem{Padberg} Padberg M. Approximating separable nonlinear functions via mixed zero-one programs. Operations Research Letters, 27(1), 1--5 (2000).
+\bibitem{Pereira} Pereira M.V.F., Pinto L.M.V.G. Multi-stage stochastic optimization applied to energy planning. Mathematical Programming, 52, 359--375 (1991).
 \bibitem{Regelleistung} Regelleistung.net. Ergebnislisten SRL 2014--2018. \url{https://www.regelleistung.net}. Accessed 26 December 2026.
-\bibitem{Rock} Rock K. Why New Issues Are Underpriced. Journal of Financial Economics. 1986. Vol.~15, No.~1--2. P.~187--212.
-\bibitem{Rosemberg} Rosemberg A.W., Street A., Garcia J.D., Vallad\~ao D.M., Silva T., Dowson O. Assessing the Cost of Network Simplifications in Long-Term Hydrothermal Dispatch Planning Models. IEEE Transactions on Sustainable Energy. 2022. Vol.~13, No.~1. P.~196--206.
+\bibitem{Rock} Rock K. Why New Issues Are Underpriced. Journal of Financial Economics, 15(1--2), 187--212 (1986).
+\bibitem{Rosemberg} Rosemberg A.W., Street A., Garcia J.D., Vallad\~ao D.M., Silva T., Dowson O. Assessing the Cost of Network Simplifications in Long-Term Hydrothermal Dispatch Planning Models. IEEE Transactions on Sustainable Energy, 13(1), 196--206 (2022).
+\bibitem{Salman} Salman H., Yang G., Zhang H., Hsieh C.-J., Zhang P. A Convex Relaxation Barrier to Tight Robustness Verification of Neural Networks. arXiv:1902.08722.
 \bibitem{Schindler} Schindler K., Rujeerapaiboon N., Kuhn D., Wiesemann W. A Planner-Trader Decomposition for Multi-Market Hydro Scheduling. arXiv:2103.02806.
 \bibitem{Schmitt} Schmitt M., Lygeros J. An Exact Convex Relaxation of the Freeway Network Control Problem with Controlled Merging Junctions. arXiv:1710.09216.
-\bibitem{Shapiro} Shapiro A. Analysis of stochastic dual dynamic programming method. European Journal of Operational Research. 2011. Vol.~209, No.~1. P.~63--72.
-\bibitem{Shinde} Shinde P., Kouveliotis-Lysikatos I., Amelin M. Multistage Stochastic Programming for VPP Trading in Continuous Intraday Electricity Markets. IEEE Transactions on Sustainable Energy. 2022. Vol.~13, No.~2. P.~1037--1048.
+\bibitem{Shapiro} Shapiro A. Analysis of stochastic dual dynamic programming method. European Journal of Operational Research, 209(1), 63--72 (2011).
+\bibitem{Shinde} Shinde P., Kouveliotis-Lysikatos I., Amelin M. Multistage Stochastic Programming for VPP Trading in Continuous Intraday Electricity Markets. IEEE Transactions on Sustainable Energy, 13(2), 1037--1048 (2022).
+\bibitem{Sridhar} Sridhar S., Linderoth J., Luedtke J. Models and solution techniques for production planning problems with increasing byproducts. Journal of Global Optimization, 59(2--3), 597--631 (2014).
 \bibitem{Tardis} Tardis.dev. Historical market data: Bybit, BitMEX. \url{https://tardis.dev}. Accessed 26 December 2026.
-\bibitem{Ziliaskopoulos} Ziliaskopoulos A.K. A Linear Programming Model for the Single Destination System Optimum Dynamic Traffic Assignment Problem. Transportation Science. 2000. Vol.~34, No.~1. P.~37--49.
-\bibitem{SDDiP} Zou J., Ahmed S., Sun X.A. Stochastic dual dynamic integer programming. Mathematical Programming. 2019. Vol.~175. P.~461--502.
+\bibitem{WongKolter} Wong E., Kolter J.Z. Provable defenses against adversarial examples via the convex outer adversarial polytope. arXiv:1711.00851.
+\bibitem{Ziliaskopoulos} Ziliaskopoulos A.K. A Linear Programming Model for the Single Destination System Optimum Dynamic Traffic Assignment Problem. Transportation Science, 34(1), 37--49 (2000).
+\bibitem{SDDiP} Zou J., Ahmed S., Sun X.A. Stochastic dual dynamic integer programming. Mathematical Programming, 175, 461--502 (2019).
 \end{thebibliography}
 \end{document}

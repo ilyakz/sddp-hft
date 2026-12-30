@@ -6,12 +6,12 @@ authors:
   - family-names: Kisselyov
     given-names: Ilya
     alias: ilyakz
-date-released: 2026-12-26
-version: 2.0.0
+date-released: 2026-12-30
+version: 2.1.0
 license: MIT
 repository-code: "https://github.com/ilyakz/sddp-hft"
 url: "https://ilyakz.github.io/sddp-hft/"
-abstract: "Replacing forced execution min(v, x) by two inequalities gives a model the right to refuse losing trades. The repository explains when this spoils decisions, gives a one-row linear repair with a guarantee, formal proofs in Lean 4, and tests on cryptocurrency order books and reserve markets. On order books the repaired model made no profit."
+abstract: "Replacing forced execution min(v, x) by two inequalities gives a model the right to refuse losing trades. The repository explains when this spoils decisions, gives a one-inequality linear repair with a bound on the loss, formal proofs in Lean 4, and tests on cryptocurrency order books and reserve markets. On order books the repaired model made no profit."
 keywords:
   - stochastic dual dynamic programming
   - high-frequency trading

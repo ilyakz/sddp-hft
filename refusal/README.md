@@ -1,6 +1,6 @@
 # The right to refuse: calculations for the paper
 
-Code, plans and results for the [paper](../paper/paper_en.pdf). Reports and plans are in Russian; the tables below give the main numbers in English.
+Code, plans and results for the [paper](../paper/paper_en.pdf). Reports and plans are in Russian; the tables below give the main numbers in English. "One row" here and in the reports is the secant inequality (2) of the paper.
 
 | Folder | Section | What was tested | Main result |
 |---|---|---|---|
@@ -13,6 +13,8 @@ Code, plans and results for the [paper](../paper/paper_en.pdf). Reports and plan
 | [`hydro/`](hydro/README.md) | Appendix | reserve in Sweden, 2026, and convergence of SDDP | 1.05% [0.34; 1.90], not established without the last 30 days |
 
 **How it was done.** Every plan was written before its test period was calculated. `results/plan_sha256.txt` keeps the checksums, `DEVIATIONS.ru.md` lists what changed later. The plans were not registered externally. An independent review found errors in the first versions of `reserve/` and `hydro/`; the reports say what was corrected. Some checksums of code no longer match because of these corrections and because paths changed when the files were moved here.
+
+**Literature.** [`LITERATURE.md`](LITERATURE.md) lists the published models examined for the paper and how each of them writes the executed volume.
 
 **Old names in the reports.** `improve/` is now `synthetic/`, `lob_refusal/` is `lob/`, `german/` is `reserve/`, `hydro_real/` is `hydro/`.
 

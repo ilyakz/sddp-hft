@@ -30,7 +30,7 @@ I always wanted to finish that project. Five years later I came back to see how 
 |---|---|
 | Can limit order execution be written as `F ≤ V`, `F ≤ x`? | **No.** The model gets the right to refuse losing trades. A real order has no such right |
 | Do queue penalties or "corrected" cuts fix it? | **No.** The cuts can rise above the true cost, so the lower bound is no longer a bound |
-| Is there a linear repair? | **Yes.** One extra row per scenario, `F ≥ V·x/X`. It is exact when losing trades are filled completely |
+| Is there a linear repair? | **Yes.** One extra inequality per scenario, `F ≥ V·x/X`. It is exact when demand in every losing scenario is either zero or the largest possible |
 | Does this error matter on real prices? | **It depends on the terms.** On crypto order books the faulty model was worse in all 234 tests. On the reserve market it costs from nothing to 9% of profit |
 | Does the correct model make money? | **No.** It lost on all three days I tested, two of them untouched before |
 | Does SDDP help with a portfolio over weeks or months? | **I found no benefit** over simple rules |
@@ -57,13 +57,13 @@ The blue line is the true cost of the order, and it is not convex. The thesis al
 | The same with one extra row | 75 | 22 |
 | Layers at the breakpoints | 76 | 25 |
 
-**The fix.** Add `F ≥ V·x/X`, where `X` is the largest possible demand: if half of the largest demand arrives, at least half of the order must be executed. The row can err only on partial fills, and the [paper](paper/paper_en.pdf) bounds the error. A tighter version splits the order into layers.
+**The fix.** Add `F ≥ V·x/X`, where `X` is the largest possible demand: if half of the largest demand arrives, at least half of the order must be executed. The model can still err when demand in a losing scenario is between zero and `X`, even if the order itself is filled completely; the [paper](paper/paper_en.pdf) bounds the loss. A tighter version splits the order into layers.
 
 **Check before you trade.** Replay the decision on the same scenarios with forced execution. On the order books below this difference matched the actual harm on average.
 
-**The effect was known before.** Akersveen and Graabak described it in a [2018 thesis](https://nva.sikt.no/registration/0198ef891585-04a74ce3-0b5e-4414-9942-ae488f6097f2) on electricity trading, and traffic models have a similar defect called holding back. What I did not find elsewhere is when it spoils decisions, the guarantee for the row and a measurement of the harm.
+**The effect was known before.** Akersveen and Graabak described it in a [2018 thesis](https://nva.sikt.no/registration/0198ef891585-04a74ce3-0b5e-4414-9942-ae488f6097f2) on electricity trading, and traffic models have a similar defect called holding back. The two linear repairs are known in optimization too: the first is the secant of a concave function, the second the incremental form of piecewise linear functions. What I did not find elsewhere is when the effect spoils decisions, the bound on the loss and a measurement of the harm.
 
-**A correction.** The [first version of the paper](paper/first-version) recommended a single layer and blamed the right to refuse for the bad decisions of the 2021 model. Neither was accurate: a single layer earns less, and most of the damage came from the penalty for breaking the queue.
+**A correction.** The [first version of the paper](paper/first-version) recommended a single layer and blamed the right to refuse for the bad decisions of the 2021 model. Neither was accurate: a single layer earns less, and most of the damage came from the penalty for breaking the queue. The version of the current paper published on 26 December 2026 said that the extra inequality errs only on partial fills. That was wrong and is corrected; the formula and the numbers did not change.
 
 ## The trap on real prices
 
